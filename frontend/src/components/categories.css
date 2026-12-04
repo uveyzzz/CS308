@@ -1,30 +1,178 @@
-/* Category menu (header) and category page. Uses the design tokens from index.css. */
-.category-menu ul { list-style: none; margin: 0; padding: 0; }
-.category-menu > ul { display: flex; gap: 16px; }
-.category-menu-item { position: relative; }
+/* Category chips (under the header), the category page's breadcrumb and subcategory links
+   (SCRUM-16). Uses the design tokens from index.css. */
+.category-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 
-/* Subcategories open on hover and when a link inside gets keyboard focus. */
+.category-menu > ul {
+  display: flex;
+  gap: 8px;
+}
+
+.category-menu-item {
+  position: relative;
+}
+
+.app-header .category-menu-item > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.app-header .category-menu-item > a:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.app-header .category-menu-item > a.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Subcategories open on hover and when a link inside gets keyboard focus: the panel fades and
+   slides in, and an invisible bridge keeps it open while the pointer moves down to it. */
 .category-submenu {
-  display: none;
   position: absolute;
-  top: 100%;
+  top: calc(100% + 10px);
   left: 0;
   z-index: 10;
-  min-width: 180px;
-  padding: 8px 0;
+  min-width: 200px;
+  padding: 8px;
+  border-radius: var(--radius-inner);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-raised);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    visibility 0.2s;
 }
+
+.category-submenu::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 auto;
+  height: 12px;
+}
+
 .category-menu-item:hover .category-submenu,
-.category-menu-item:focus-within .category-submenu { display: block; }
-.category-submenu a { display: block; padding: 6px 16px; white-space: nowrap; }
+.category-menu-item:focus-within .category-submenu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
 
-.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 8px; padding: 0; color: var(--muted); }
-.breadcrumb li + li::before { content: '›'; margin-right: 6px; }
-.breadcrumb a { color: var(--muted); text-decoration: none; }
-.breadcrumb [aria-current='page'] { color: var(--text); }
+.app-header .category-submenu a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 550;
+  white-space: nowrap;
+}
 
-.subcategory-links { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 24px; padding: 0; }
-.subcategory-links a { display: inline-block; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); text-decoration: none; }
+.app-header .category-submenu a:hover {
+  background: var(--field);
+}
+
+.app-header .category-submenu a.active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Small screens: no hover, so the chips scroll sideways and subcategories stay hidden;
+   a category's page links to its subcategories. */
+@media (max-width: 1023px) {
+  .category-menu {
+    margin: 0 calc(-1 * var(--page-x));
+    padding: 0 var(--page-x);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .category-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-submenu {
+    display: none;
+  }
+}
+
+/* ---------- Category page ---------- */
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.breadcrumb li + li::before {
+  content: '/';
+  margin-right: 8px;
+  color: var(--line);
+}
+
+.breadcrumb a {
+  color: var(--muted);
+}
+
+.breadcrumb a:hover {
+  color: var(--red);
+}
+
+.breadcrumb [aria-current='page'] {
+  color: var(--ink);
+}
+
+.subcategory-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+}
+
+.subcategory-links a {
+  display: inline-block;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition:
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.subcategory-links a:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}

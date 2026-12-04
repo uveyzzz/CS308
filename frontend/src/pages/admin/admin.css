@@ -1,57 +1,199 @@
-/* Product management area (SCRUM-43). Uses the design tokens from index.css. */
-.admin-tabs { display: flex; gap: 4px; margin: 0 0 24px; border-bottom: 1px solid var(--border); }
-.admin-tabs a { padding: 10px 16px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.admin-tabs a.active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+/* Product manager area: tab chips and the comment moderation queue. */
 
-.admin-intro { color: var(--muted); margin: 0 0 16px; }
+.admin-area h1 {
+  margin-bottom: 16px;
+}
 
-.notice { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
-.notice-success { background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ok); }
-.notice-error { background: color-mix(in srgb, var(--error) 10%, transparent); color: var(--error); }
+.admin-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
 
-.empty-state { padding: 32px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; }
+.admin-tabs a {
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
 
-.moderation-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.moderation-item { padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
-.moderation-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.moderation-product { font-weight: 600; color: var(--text); text-decoration: none; }
-.moderation-product:hover { text-decoration: underline; }
-.moderation-comment { margin: 10px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.moderation-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
-.moderation-actions { display: flex; gap: 8px; }
+.admin-tabs a:hover {
+  color: var(--ink);
+}
 
-.stars { color: #e0a100; letter-spacing: 1px; white-space: nowrap; }
-.stars-empty { color: var(--border); }
+.admin-tabs a.active {
+  background: var(--ink);
+  color: #fff;
+}
 
-.button { padding: 8px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
-.button-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
-.button:disabled { opacity: 0.6; cursor: default; }
+.admin-intro {
+  max-width: 64ch;
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.notice-success {
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok);
+}
+
+.notice-error {
+  background: color-mix(in srgb, var(--sale) 10%, var(--surface));
+  color: var(--sale);
+}
+
+.empty-state {
+  padding: 40px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.moderation-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.moderation-item {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.moderation-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.moderation-product {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.moderation-product:hover {
+  color: var(--red);
+}
+
+.stars {
+  color: #f5a524;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.stars-empty {
+  color: var(--line);
+}
+
+.moderation-comment {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--field);
+  line-height: 1.6;
+}
+
+.moderation-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.moderation-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  padding: 9px 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.button-secondary {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--sale);
+  background: var(--surface);
+  color: var(--sale);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* Deliveries tab (SCRUM-40). */
 .admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .admin-toolbar .admin-intro { margin: 0; }
 
-.filter-group { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.filter-group button { padding: 6px 14px; border: 0; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-.filter-group button + button { border-left: 1px solid var(--border); }
-.filter-group button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.filter-group { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-card); }
+.filter-group button { padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.filter-group button:hover { color: var(--ink); }
+.filter-group button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 
-.table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.table-scroll { overflow-x: auto; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.admin-table th, .admin-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
-.admin-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.admin-table th, .admin-table td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.admin-table th { color: var(--muted); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .admin-table tbody tr:last-child td { border-bottom: 0; }
 .admin-table .num { text-align: right; white-space: nowrap; }
 .admin-table .nowrap { white-space: nowrap; }
 .admin-table[aria-busy='true'] { opacity: 0.6; }
 .cell-sub { display: block; color: var(--muted); font-size: 0.85rem; }
 
-.status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
-.status--processing { background: #fff4e0; color: #8a5a00; }
-.status--in_transit { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
-.status--delivered { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.status--processing { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }
+.status--in_transit { background: color-mix(in srgb, var(--cobalt) 12%, var(--surface)); color: var(--cobalt); }
+.status--delivered { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); }
 
-.action-button { padding: 6px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--accent); font: inherit; white-space: nowrap; cursor: pointer; }
+.action-button { padding: 7px 14px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.action-button:hover:not(:disabled) { background: var(--ink); color: #fff; }
 .action-button:disabled { opacity: 0.5; cursor: default; }
 
 .admin-pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 24px; }
