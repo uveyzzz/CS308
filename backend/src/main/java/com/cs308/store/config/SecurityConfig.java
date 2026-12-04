@@ -70,6 +70,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/products/*/reviews").hasRole(Role.CUSTOMER.name())
                         // Only customers place orders; staff accounts cannot buy (requirements 4, 10).
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(Role.CUSTOMER.name())
+                        // Customers read their own orders (requirement 3, SCRUM-39). Which orders is
+                        // decided by the user id in the token, never by the request.
+                        .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole(Role.CUSTOMER.name())
                         // The saved cart belongs to customers only; staff accounts cannot buy (SCRUM-24).
                         .requestMatchers("/api/cart/**").hasRole(Role.CUSTOMER.name())
                         // Any other method changes the catalog, so only product managers may do it (requirement 12).

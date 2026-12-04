@@ -1,6 +1,8 @@
 package com.cs308.store.order;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,4 +23,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     @Modifying
     @Query("UPDATE Invoice i SET i.emailedAt = :at WHERE i.id = :id AND i.emailedAt IS NULL")
     int markEmailed(@Param("id") Long id, @Param("at") Instant at);
+
+    /** The invoices of several orders in one query, for a page of the order history (SCRUM-39). */
+    List<Invoice> findByOrderIdIn(Collection<Long> orderIds);
 }

@@ -14,6 +14,7 @@ import CheckoutPage from './pages/CheckoutPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import OrderHistoryPage from './pages/OrderHistoryPage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import ProductListPage from './pages/ProductListPage'
 import ProfilePage from './pages/ProfilePage'
@@ -39,6 +40,10 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="account/profile" element={<ProfilePage />} />
               <Route path="checkout" element={<CheckoutPage />} />
+            </Route>
+            {/* Only customers have orders; staff accounts cannot buy (SCRUM-39). */}
+            <Route element={<ProtectedRoute roles={['CUSTOMER']} />}>
+              <Route path="account/orders" element={<OrderHistoryPage />} />
             </Route>
             {ADMIN_AREAS.map(({ role, path, label }) => (
               <Route key={path} element={<ProtectedRoute roles={[role]} />}>
