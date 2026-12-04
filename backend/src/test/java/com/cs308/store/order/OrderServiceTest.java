@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.cs308.store.catalog.OrderableVariant;
@@ -41,6 +42,7 @@ class OrderServiceTest {
     private InvoiceRepository invoices;
     private ProductVariantRepository variants;
     private PaymentGateway paymentGateway;
+    private ApplicationEventPublisher events;
     private OrderService service;
 
     @BeforeEach
@@ -50,7 +52,8 @@ class OrderServiceTest {
         invoices = mock(InvoiceRepository.class);
         variants = mock(ProductVariantRepository.class);
         paymentGateway = mock(PaymentGateway.class);
-        service = new OrderService(orders, orderItems, invoices, variants, paymentGateway);
+        events = mock(ApplicationEventPublisher.class);
+        service = new OrderService(orders, orderItems, invoices, variants, paymentGateway, events);
         // The database gives the saved order its id; here the mock does.
         given(orders.save(any(Order.class))).willAnswer(invocation -> {
             Order order = invocation.getArgument(0);
@@ -175,6 +178,7 @@ class OrderServiceTest {
         verify(orders, never()).save(any());
         verify(orderItems, never()).saveAll(any());
         verify(invoices, never()).save(any());
+        verify(events, never()).publishEvent(any(Object.class));
     }
 
     @Test
@@ -215,6 +219,7 @@ class OrderServiceTest {
         verify(orders, never()).save(any());
         verify(orderItems, never()).saveAll(any());
         verify(invoices, never()).save(any());
+        verify(events, never()).publishEvent(any(Object.class));
     }
 
     @Test
@@ -241,5 +246,15 @@ class OrderServiceTest {
         assertThat(saved.getValue().getTotalAmount()).isEqualByComparingTo("279.80");
         assertThat(saved.getValue().getInvoiceNumber()).matches("INV-\\d{4}-000042");
         assertThat(response.invoiceNumber()).isEqualTo(saved.getValue().getInvoiceNumber());
+    }
+
+    /** SCRUM-38: the invoice email is triggered by this event, which listeners see after the commit. */
+    @Test
+    void placingAnOrderAnnouncesItsInvoiceForTheEmail() {
+        inStock(TEE_M_BLACK);
+
+        service.place(USER, request(new OrderLineRequest(TEE, 1)));
+
+        verify(events).publishEvent(new InvoiceIssuedEvent(USER, 42L));
     }
 }

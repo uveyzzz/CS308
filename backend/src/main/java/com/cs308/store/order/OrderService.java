@@ -9,6 +9,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,14 +28,16 @@ public class OrderService {
     private final ProductVariantRepository variants;
     private final InvoiceRepository invoices;
     private final PaymentGateway paymentGateway;
+    private final ApplicationEventPublisher events;
 
     public OrderService(OrderRepository orders, OrderItemRepository orderItems, InvoiceRepository invoices,
-            ProductVariantRepository variants, PaymentGateway paymentGateway) {
+            ProductVariantRepository variants, PaymentGateway paymentGateway, ApplicationEventPublisher events) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.invoices = invoices;
         this.variants = variants;
         this.paymentGateway = paymentGateway;
+        this.events = events;
     }
 
     /**
@@ -52,6 +55,8 @@ public class OrderService {
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
      * 6. Create its invoice (requirement 4, SCRUM-36). It is in the same transaction, so there is
      *    never an order without an invoice.
+     * 7. Announce the invoice. InvoiceMailListener emails it only after this transaction commits,
+     *    so a rolled-back order never sends mail (SCRUM-38).
      */
     @Transactional
     public OrderResponse place(long userId, PlaceOrderRequest request) {
@@ -90,6 +95,7 @@ public class OrderService {
         orderItems.saveAll(items);
 
         Invoice invoice = invoices.save(new Invoice(order.getId(), InvoiceNumbers.of(order), total));
+        events.publishEvent(new InvoiceIssuedEvent(userId, order.getId()));
 
         return OrderResponse.from(order, items, invoice);
     }
