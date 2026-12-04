@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { fetchCategory } from '../api/categories'
 import { fetchProducts, PAGE_SIZE } from '../api/products'
+import CatalogSidebar from '../components/CatalogSidebar'
 import ProductCard from '../components/ProductCard'
 import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import SortSelect from '../components/SortSelect'
@@ -53,67 +54,70 @@ export default function CategoryPage() {
   }
 
   return (
-    <section>
-      {category && (
-        <nav className="breadcrumb" aria-label="Breadcrumb">
-          <ol>
-            <li>
-              <Link to="/">Home</Link>
-            </li>
-            {category.path.map((crumb, i) => (
-              <li key={crumb.slug}>
-                {i === category.path.length - 1 ? (
-                  <span aria-current="page">{crumb.name}</span>
-                ) : (
-                  <Link to={`/category/${crumb.slug}`}>{crumb.name}</Link>
-                )}
+    <div className="catalog">
+      <CatalogSidebar />
+      <section className="catalog-main">
+        {category && (
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+              <li>
+                <Link to="/">Home</Link>
+              </li>
+              {category.path.map((crumb, i) => (
+                <li key={crumb.slug}>
+                  {i === category.path.length - 1 ? (
+                    <span aria-current="page">{crumb.name}</span>
+                  ) : (
+                    <Link to={`/category/${crumb.slug}`}>{crumb.name}</Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        <div className="list-toolbar">
+          <h1>{category?.name ?? 'Products'}</h1>
+          <SortSelect value={sort} onChange={(next) => setParams(listParams({ page: 1, sort: next }))} />
+        </div>
+        {error && <p role="alert" className="form-error">Could not load this category: {error.message}</p>}
+
+        {category?.children.length > 0 && (
+          <ul className="subcategory-links" aria-label="Subcategories">
+            {category.children.map((child) => (
+              <li key={child.id}>
+                <Link to={`/category/${child.slug}`}>{child.name}</Link>
               </li>
             ))}
-          </ol>
-        </nav>
-      )}
+          </ul>
+        )}
 
-      <div className="list-toolbar">
-        <h1>{category?.name ?? 'Products'}</h1>
-        <SortSelect value={sort} onChange={(next) => setParams(listParams({ page: 1, sort: next }))} />
-      </div>
-      {error && <p role="alert" className="form-error">Could not load this category: {error.message}</p>}
+        {!loading && !error && items.length === 0 && (
+          <p>
+            No products in this category yet. <Link to="/products">See all products</Link>
+          </p>
+        )}
 
-      {category?.children.length > 0 && (
-        <ul className="subcategory-links" aria-label="Subcategories">
-          {category.children.map((child) => (
-            <li key={child.id}>
-              <Link to={`/category/${child.slug}`}>{child.name}</Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        <div className="product-grid" aria-busy={loading}>
+          {loading
+            ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
+            : items.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
 
-      {!loading && !error && items.length === 0 && (
-        <p>
-          No products in this category yet. <Link to="/products">See all products</Link>
-        </p>
-      )}
-
-      <div className="product-grid" aria-busy={loading}>
-        {loading
-          ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
-          : items.map((product) => <ProductCard key={product.id} product={product} />)}
-      </div>
-
-      {!loading && totalPages > 1 && (
-        <nav className="pagination" aria-label="Pagination">
-          <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ page: page - 1, sort }))}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ page: page + 1, sort }))}>
-            Next
-          </button>
-        </nav>
-      )}
-    </section>
+        {!loading && totalPages > 1 && (
+          <nav className="pagination" aria-label="Pagination">
+            <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ page: page - 1, sort }))}>
+              Previous
+            </button>
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ page: page + 1, sort }))}>
+              Next
+            </button>
+          </nav>
+        )}
+      </section>
+    </div>
   )
 }

@@ -22,48 +22,58 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="app-header">
-        <Link to="/" className="brand">
-          CS308 Store
-        </Link>
-        <button
-          type="button"
-          className="menu-toggle"
-          aria-expanded={menuOpen}
-          aria-controls="site-menu"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          Menu
-        </button>
-        <div id="site-menu" className={`header-menu${menuOpen ? ' header-menu-open' : ''}`} onClick={closeMenuOnLink}>
-          <nav>
-            <NavLink to="/" end>
-              Home
-            </NavLink>
-            <NavLink to="/products">Products</NavLink>
-            <NavLink to="/cart" className="cart-count">
-              Cart ({count})
-            </NavLink>
-          </nav>
-          <SearchBar onSearch={() => setMenuOpen(false)} />
-          <CategoryMenu />
-          {!loading && (
-            <nav className="app-header-account" aria-label="Account">
-              {user ? (
-                <>
-                  {adminArea && <NavLink to={adminArea.path}>{adminArea.label}</NavLink>}
-                  <NavLink to="/account/profile">My profile</NavLink>
-                  <button type="button" className="link-button" onClick={logout}>
-                    Log out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <NavLink to="/login">Log in</NavLink>
-                  <NavLink to="/register">Create account</NavLink>
-                </>
-              )}
+        <div className="header-bar">
+          <Link to="/" className="brand">
+            <span className="brand-mark">CS308</span> Store
+          </Link>
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            Menu
+          </button>
+          <div id="site-menu" className={`header-menu${menuOpen ? ' header-menu-open' : ''}`} onClick={closeMenuOnLink}>
+            <nav>
+              <NavLink to="/" end>
+                Home
+              </NavLink>
+              <NavLink to="/products">Products</NavLink>
             </nav>
-          )}
+            <SearchBar onSearch={() => setMenuOpen(false)} />
+            {!loading && (
+              <nav className="app-header-account" aria-label="Account">
+                {user ? (
+                  <>
+                    {adminArea && <NavLink to={adminArea.path}>{adminArea.label}</NavLink>}
+                    <NavLink to="/account/profile" className="account-link">
+                      My profile
+                    </NavLink>
+                    <button type="button" className="link-button" onClick={logout}>
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <NavLink to="/login" className="account-link">
+                      Log in
+                    </NavLink>
+                    <NavLink to="/register">Create account</NavLink>
+                  </>
+                )}
+              </nav>
+            )}
+          </div>
+          {/* Outside the folding menu, so the cart stays in view on phones too. */}
+          <NavLink to="/cart" className="cart-link">
+            Cart ({count})
+          </NavLink>
+        </div>
+        {/* Categories as a row of chips under the header; on phones the row scrolls sideways. */}
+        <div className="category-bar">
+          <CategoryMenu />
         </div>
       </header>
 
