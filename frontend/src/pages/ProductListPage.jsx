@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchProducts, PAGE_SIZE } from '../api/products'
+import CatalogSidebar from '../components/CatalogSidebar'
 import ProductCard from '../components/ProductCard'
 import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import SortSelect from '../components/SortSelect'
@@ -44,33 +45,36 @@ export default function ProductListPage() {
   const { items, totalPages, error } = state
 
   return (
-    <section>
-      <div className="list-toolbar">
-        <h1>Products</h1>
-        <SortSelect value={sort} onChange={changeSort} />
-      </div>
-      {error && <p role="alert" className="form-error">Could not load products: {error}</p>}
-      {!loading && !error && items.length === 0 && <p>No products found.</p>}
+    <div className="catalog">
+      <CatalogSidebar />
+      <section className="catalog-main">
+        <div className="list-toolbar">
+          <h1>Products</h1>
+          <SortSelect value={sort} onChange={changeSort} />
+        </div>
+        {error && <p role="alert" className="form-error">Could not load products: {error}</p>}
+        {!loading && !error && items.length === 0 && <p>No products found.</p>}
 
-      <div className="product-grid" aria-busy={loading}>
-        {loading
-          ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
-          : items.map((product) => <ProductCard key={product.id} product={product} />)}
-      </div>
+        <div className="product-grid" aria-busy={loading}>
+          {loading
+            ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
+            : items.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
 
-      {!loading && totalPages > 1 && (
-        <nav className="pagination" aria-label="Pagination">
-          <button type="button" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
-            Next
-          </button>
-        </nav>
-      )}
-    </section>
+        {!loading && totalPages > 1 && (
+          <nav className="pagination" aria-label="Pagination">
+            <button type="button" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+              Previous
+            </button>
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
+              Next
+            </button>
+          </nav>
+        )}
+      </section>
+    </div>
   )
 }

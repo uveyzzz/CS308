@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchProducts, PAGE_SIZE } from '../api/products'
+import CatalogSidebar from '../components/CatalogSidebar'
 import ProductCard from '../components/ProductCard'
 import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import SortSelect from '../components/SortSelect'
@@ -51,33 +52,36 @@ export default function SearchPage() {
   const { items, totalPages, error } = state
 
   return (
-    <section>
-      <div className="list-toolbar">
-        <h1>Results for "{q}"</h1>
-        <SortSelect value={sort} onChange={(next) => setParams(listParams({ q, page: 1, sort: next }))} />
-      </div>
-      {error && <p role="alert" className="form-error">Could not search: {error}</p>}
-      {!loading && !error && items.length === 0 && <p>No products match "{q}".</p>}
+    <div className="catalog">
+      <CatalogSidebar />
+      <section className="catalog-main">
+        <div className="list-toolbar">
+          <h1>Results for "{q}"</h1>
+          <SortSelect value={sort} onChange={(next) => setParams(listParams({ q, page: 1, sort: next }))} />
+        </div>
+        {error && <p role="alert" className="form-error">Could not search: {error}</p>}
+        {!loading && !error && items.length === 0 && <p>No products match "{q}".</p>}
 
-      <div className="product-grid" aria-busy={loading}>
-        {loading
-          ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
-          : items.map((product) => <ProductCard key={product.id} product={product} />)}
-      </div>
+        <div className="product-grid" aria-busy={loading}>
+          {loading
+            ? Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)
+            : items.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
 
-      {!loading && totalPages > 1 && (
-        <nav className="pagination" aria-label="Pagination">
-          <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ q, page: page - 1, sort }))}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ q, page: page + 1, sort }))}>
-            Next
-          </button>
-        </nav>
-      )}
-    </section>
+        {!loading && totalPages > 1 && (
+          <nav className="pagination" aria-label="Pagination">
+            <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ q, page: page - 1, sort }))}>
+              Previous
+            </button>
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ q, page: page + 1, sort }))}>
+              Next
+            </button>
+          </nav>
+        )}
+      </section>
+    </div>
   )
 }
