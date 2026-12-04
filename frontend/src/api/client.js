@@ -60,3 +60,33 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
   }
   return data
 }
+
+/**
+ * Like apiFetch, but for a file such as an invoice PDF: returns the body as a Blob.
+ * The token is sent the same way, and a rejected token ends the session the same way.
+ */
+export async function apiFetchFile(path) {
+  const token = getToken()
+  const response = await fetch(path, {
+    method: 'GET',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+
+  if (response.status === 401 && token) {
+    setToken(null)
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
+
+  if (!response.ok) {
+    // Errors still come back as the JSON ApiError record.
+    const text = await response.text()
+    let message = null
+    try {
+      message = text ? JSON.parse(text).message : null
+    } catch {
+      // Not JSON: keep the generic message.
+    }
+    throw new ApiError(response.status, message ?? `Request failed (${response.status})`)
+  }
+  return response.blob()
+}

@@ -48,6 +48,7 @@ export default function Layout() {
                 {user ? (
                   <>
                     {adminArea && <NavLink to={adminArea.path}>{adminArea.label}</NavLink>}
+                    {user.role === 'CUSTOMER' && <NavLink to="/account/orders">My orders</NavLink>}
                     <NavLink to="/account/profile" className="account-link">
                       My profile
                     </NavLink>

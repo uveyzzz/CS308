@@ -1,0 +1,169 @@
+/* My orders (SCRUM-39): one card per order, newest first. */
+
+.orders-page {
+  max-width: 880px;
+}
+
+.order-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.order-card-head,
+.order-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.order-card-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.order-state {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.order-meta {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.order-status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-status--processing {
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  color: var(--warn);
+}
+
+.order-status--in_transit {
+  background: color-mix(in srgb, var(--cobalt) 12%, var(--surface));
+  color: var(--cobalt);
+}
+
+.order-status--delivered {
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok);
+}
+
+.order-status--cancelled {
+  background: var(--field);
+  color: var(--muted);
+}
+
+.order-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.order-foot-info {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.order-invoice {
+  display: grid;
+  gap: 4px;
+}
+
+.order-invoice .link-button {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.order-invoice .link-button:hover {
+  color: var(--red-deep);
+}
+
+.order-invoice .link-button:disabled {
+  color: var(--muted);
+  cursor: progress;
+}
+
+.order-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-line-name {
+  font-weight: 700;
+}
+
+.order-line-total,
+.order-total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-total strong {
+  margin-left: 6px;
+  font-size: 1.1rem;
+}
+
+.orders-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: center;
+}
+
+.orders-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.order-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+@media (max-width: 599px) {
+  .order-card {
+    padding: 16px;
+  }
+
+  .order-state {
+    justify-items: start;
+  }
+}

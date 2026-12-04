@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, SESSION_EXPIRED_EVENT, apiFetch, getToken, setToken } from './client'
+import { ApiError, SESSION_EXPIRED_EVENT, apiFetch, apiFetchFile, getToken, setToken } from './client'
 
 function mockFetch(status, body) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -78,5 +78,42 @@ describe('apiFetch', () => {
   it('falls back to a generic message when the error body is empty', async () => {
     mockFetch(500)
     await expect(apiFetch('/api/health')).rejects.toThrow('Request failed (500)')
+  })
+})
+
+// Files such as the invoice PDF (SCRUM-39).
+describe('apiFetchFile', () => {
+  it('returns the body as a file and sends the token', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('%PDF-1.4', { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
+    setToken('abc')
+
+    const file = await apiFetchFile('/api/orders/5/invoice/pdf')
+
+    expect(await file.text()).toBe('%PDF-1.4')
+    expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBe('Bearer abc')
+  })
+
+  it('throws ApiError with the backend message', async () => {
+    mockFetch(404, { status: 404, message: 'Invoice not found' })
+
+    const error = await apiFetchFile('/api/orders/5/invoice/pdf').catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(404)
+    expect(error.message).toBe('Invoice not found')
+  })
+
+  it('clears a rejected token and announces it', async () => {
+    mockFetch(401)
+    setToken('expired')
+    const onExpired = vi.fn()
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+
+    await apiFetchFile('/api/orders/5/invoice/pdf').catch(() => {})
+
+    window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    expect(getToken()).toBeNull()
+    expect(onExpired).toHaveBeenCalledOnce()
   })
 })
