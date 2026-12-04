@@ -1,0 +1,21 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import './admin.css'
+
+/**
+ * The product manager's area. Each job is a tab with its own address, so a page can be
+ * linked to and the browser's back button works:
+ *   /admin/products/comments    comment approval (SCRUM-43)
+ *   /admin/products/deliveries  delivery list and order status (SCRUM-40)
+ */
+export default function ProductAdminPage() {
+  return (
+    <section className="admin-area">
+      <h1>Product management</h1>
+      <nav className="admin-tabs" aria-label="Product management">
+        <NavLink to="comments">Comments</NavLink>
+        <NavLink to="deliveries">Deliveries</NavLink>
+      </nav>
+      <Outlet />
+    </section>
+  )
+}
