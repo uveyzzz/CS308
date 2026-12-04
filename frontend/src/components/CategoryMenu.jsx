@@ -4,8 +4,8 @@ import { fetchCategoryTree } from '../api/categories'
 import './categories.css'
 
 /**
- * Category menu in the header. Each top-level category opens a list of its subcategories
- * on hover or keyboard focus. If the categories cannot be loaded, the menu is left out and
+ * Category menu under the header: an "All products" chip, then one chip per top-level
+ * category. Each category opens a list of its subcategories on hover or keyboard focus. If the categories cannot be loaded, the menu is left out and
  * the rest of the header still works.
  */
 export default function CategoryMenu() {
@@ -30,6 +30,9 @@ export default function CategoryMenu() {
   return (
     <nav className="category-menu" aria-label="Categories">
       <ul>
+        <li className="category-menu-item">
+          <NavLink to="/products">All products</NavLink>
+        </li>
         {tree.map((category) => (
           <li key={category.id} className="category-menu-item">
             <NavLink to={`/category/${category.slug}`}>{category.name}</NavLink>
