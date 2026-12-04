@@ -1,10 +1,12 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import AuthProvider from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
 import CartProvider from './cart/CartProvider'
 import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
 import AdminPage from './pages/AdminPage'
+import ProductAdminPage from './pages/admin/ProductAdminPage'
+import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import CartPage from './pages/CartPage'
 import CategoryPage from './pages/CategoryPage'
 import CheckoutPage from './pages/CheckoutPage'
@@ -39,7 +41,17 @@ export default function App() {
             </Route>
             {ADMIN_AREAS.map(({ role, path, label }) => (
               <Route key={path} element={<ProtectedRoute roles={[role]} />}>
-                <Route path={path} element={<AdminPage title={label} />} />
+                {role === 'PRODUCT_MANAGER' ? (
+                  // The product manager's area has one tab per job (see ProductAdminPage).
+                  <Route path={path} element={<ProductAdminPage />}>
+                    <Route index element={<Navigate to="comments" replace />} />
+                    <Route path="comments" element={<ReviewModerationPage />} />
+                    {/* SCRUM-40 replaces this placeholder with the delivery list. */}
+                    <Route path="deliveries" element={<AdminPage title="Deliveries" />} />
+                  </Route>
+                ) : (
+                  <Route path={path} element={<AdminPage title={label} />} />
+                )}
               </Route>
             ))}
             <Route path="*" element={<NotFoundPage />} />
