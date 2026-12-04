@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.cs308.store.catalog.OrderableVariant;
 import com.cs308.store.catalog.ProductVariantRepository;
@@ -37,6 +38,7 @@ class OrderServiceTest {
 
     private OrderRepository orders;
     private OrderItemRepository orderItems;
+    private InvoiceRepository invoices;
     private ProductVariantRepository variants;
     private PaymentGateway paymentGateway;
     private OrderService service;
@@ -45,10 +47,17 @@ class OrderServiceTest {
     void setUp() {
         orders = mock(OrderRepository.class);
         orderItems = mock(OrderItemRepository.class);
+        invoices = mock(InvoiceRepository.class);
         variants = mock(ProductVariantRepository.class);
         paymentGateway = mock(PaymentGateway.class);
-        service = new OrderService(orders, orderItems, variants, paymentGateway);
-        given(orders.save(any(Order.class))).willAnswer(invocation -> invocation.getArgument(0));
+        service = new OrderService(orders, orderItems, invoices, variants, paymentGateway);
+        // The database gives the saved order its id; here the mock does.
+        given(orders.save(any(Order.class))).willAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            ReflectionTestUtils.setField(order, "id", 42L);
+            return order;
+        });
+        given(invoices.save(any(Invoice.class))).willAnswer(invocation -> invocation.getArgument(0));
         given(paymentGateway.charge(any(), anyString())).willReturn("MOCK-1");
     }
 
@@ -165,6 +174,7 @@ class OrderServiceTest {
         verify(paymentGateway, never()).charge(any(), anyString());
         verify(orders, never()).save(any());
         verify(orderItems, never()).saveAll(any());
+        verify(invoices, never()).save(any());
     }
 
     @Test
@@ -204,6 +214,7 @@ class OrderServiceTest {
         verify(variants).decreaseStock(TEE, 2);
         verify(orders, never()).save(any());
         verify(orderItems, never()).saveAll(any());
+        verify(invoices, never()).save(any());
     }
 
     @Test
@@ -215,5 +226,20 @@ class OrderServiceTest {
         ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
         verify(paymentGateway).charge(amount.capture(), eq(CARD));
         assertThat(amount.getValue()).isEqualByComparingTo("279.80");
+    }
+
+    @Test
+    void everyOrderGetsAnInvoiceForItsTotal() {
+        inStock(TEE_M_BLACK, HOODIE_L_GREY);
+
+        OrderResponse response = service.place(USER, request(
+                new OrderLineRequest(TEE, 2), new OrderLineRequest(HOODIE, 1)));
+
+        ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoices).save(saved.capture());
+        assertThat(saved.getValue().getOrderId()).isEqualTo(42L);
+        assertThat(saved.getValue().getTotalAmount()).isEqualByComparingTo("279.80");
+        assertThat(saved.getValue().getInvoiceNumber()).matches("INV-\\d{4}-000042");
+        assertThat(response.invoiceNumber()).isEqualTo(saved.getValue().getInvoiceNumber());
     }
 }

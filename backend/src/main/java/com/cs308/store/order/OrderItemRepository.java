@@ -34,4 +34,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             WHERE o.status IN :statuses
             """)
     Page<DeliveryRow> findDeliveries(@Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
+
+    /** The lines in the order they were saved, for the invoice. */
+    List<OrderItem> findByOrderIdOrderByIdAsc(Long orderId);
 }

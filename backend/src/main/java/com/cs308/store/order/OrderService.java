@@ -25,12 +25,14 @@ public class OrderService {
     private final OrderRepository orders;
     private final OrderItemRepository orderItems;
     private final ProductVariantRepository variants;
+    private final InvoiceRepository invoices;
     private final PaymentGateway paymentGateway;
 
-    public OrderService(OrderRepository orders, OrderItemRepository orderItems, ProductVariantRepository variants,
-            PaymentGateway paymentGateway) {
+    public OrderService(OrderRepository orders, OrderItemRepository orderItems, InvoiceRepository invoices,
+            ProductVariantRepository variants, PaymentGateway paymentGateway) {
         this.orders = orders;
         this.orderItems = orderItems;
+        this.invoices = invoices;
         this.variants = variants;
         this.paymentGateway = paymentGateway;
     }
@@ -48,6 +50,8 @@ public class OrderService {
      * 4. Charge the card only after the stock is reserved, so a stock failure never charges.
      *    If the bank declines (PaymentDeclinedException, 402), the stock changes are rolled back too.
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
+     * 6. Create its invoice (requirement 4, SCRUM-36). It is in the same transaction, so there is
+     *    never an order without an invoice.
      */
     @Transactional
     public OrderResponse place(long userId, PlaceOrderRequest request) {
@@ -85,7 +89,9 @@ public class OrderService {
         }
         orderItems.saveAll(items);
 
-        return OrderResponse.from(order, items);
+        Invoice invoice = invoices.save(new Invoice(order.getId(), InvoiceNumbers.of(order), total));
+
+        return OrderResponse.from(order, items, invoice);
     }
 
     /** Adds up lines that name the same variant. A TreeMap keeps the variant ids in ascending order. */
