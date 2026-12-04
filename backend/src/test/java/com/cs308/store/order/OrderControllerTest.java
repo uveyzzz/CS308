@@ -77,12 +77,13 @@ class OrderControllerTest {
     @Test
     void customerPlacesAnOrderForThemselves() throws Exception {
         given(orderService.place(eq(USER_ID), any())).willReturn(new OrderResponse(1L, OrderStatus.PROCESSING,
-                new BigDecimal("159.80"), "1111", Instant.now(), List.of()));
+                new BigDecimal("159.80"), "1111", Instant.now(), List.of(), 5L, "INV-2026-000001"));
 
         placeOrder(loggedIn(Role.CUSTOMER), VALID_BODY)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PROCESSING"))
-                .andExpect(jsonPath("$.cardLast4").value("1111"));
+                .andExpect(jsonPath("$.cardLast4").value("1111"))
+                .andExpect(jsonPath("$.invoiceNumber").value("INV-2026-000001"));
     }
 
     @Test
