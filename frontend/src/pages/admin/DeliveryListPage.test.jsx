@@ -1,8 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { setToken } from '../api/client'
-import { USER, mockApi, renderApp } from '../test/renderApp'
+import { setToken } from '../../api/client'
+import { USER, mockApi, renderApp } from '../../test/renderApp'
 
 const MANAGER = { ...USER, role: 'PRODUCT_MANAGER' }
 const OPEN = 'GET /api/admin/products/deliveries?completed=false&page=0&size=20'
@@ -20,11 +20,11 @@ function pageOf(rows, totalPages = 1) {
   return { content: rows, page: 0, size: 20, totalElements: rows.length, totalPages }
 }
 
-/** Logs in as a product manager and opens their area. Returns the fetch spy. */
+/** Logs in as a product manager and opens the Deliveries tab. Returns the fetch spy. */
 function openAsManager(routes) {
   setToken('abc')
   const fetchSpy = mockApi({ 'GET /api/me': [200, MANAGER], ...routes })
-  renderApp('/admin/products')
+  renderApp('/admin/products/deliveries')
   return fetchSpy
 }
 
@@ -39,9 +39,11 @@ async function rowOf(deliveryId) {
   return cell.closest('tr')
 }
 
-describe('ProductManagerPage deliveries (SCRUM-40)', () => {
+describe('DeliveryListPage (SCRUM-40)', () => {
   it('opens on the deliveries that are not delivered yet, with every field of the list', async () => {
     openAsManager({ [OPEN]: [200, pageOf([TEE])] })
+
+    expect(await screen.findByRole('link', { name: 'Deliveries' })).toHaveClass('active')
 
     const row = await rowOf(10)
     expect(within(row).getByText('#5')).toBeInTheDocument()

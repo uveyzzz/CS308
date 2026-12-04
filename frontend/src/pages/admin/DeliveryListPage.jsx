@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { changeOrderStatus, fetchDeliveries } from '../api/deliveries'
-import { formatPrice } from '../utils/money'
+import { changeOrderStatus, fetchDeliveries } from '../../api/deliveries'
+import { formatPrice } from '../../utils/money'
 
 // Which deliveries the list shows. It opens on the work that is still waiting.
 const FILTERS = [
@@ -17,10 +17,13 @@ const NEXT_STEP = {
   IN_TRANSIT: { status: 'DELIVERED', label: 'Mark delivered' },
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
+const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** The delivery list of requirement 12, oldest order first, with a button for each order's next status. */
-export default function DeliveryList() {
+/**
+ * The Deliveries tab of product management (SCRUM-40, requirement 12): the delivery list,
+ * oldest order first, with a button that moves each order to its next status.
+ */
+export default function DeliveryListPage() {
   const [filter, setFilter] = useState('open')
   const [page, setPage] = useState(0)
   // Raised after every status change, so the list is loaded again.
@@ -66,9 +69,9 @@ export default function DeliveryList() {
     setNotice(null)
     try {
       await changeOrderStatus(row.orderId, step.status)
-      setNotice({ ok: true, text: `Order #${row.orderId} is now ${STATUS_LABELS[step.status].toLowerCase()}.` })
+      setNotice({ kind: 'success', text: `Order #${row.orderId} is now ${STATUS_LABELS[step.status].toLowerCase()}.` })
     } catch (error) {
-      setNotice({ ok: false, text: `Order #${row.orderId} could not be updated: ${error.message}` })
+      setNotice({ kind: 'error', text: `Order #${row.orderId} could not be updated: ${error.message}` })
     } finally {
       setBusy(false)
       // Reload either way: after a 409 another manager has probably changed the order already.
@@ -81,9 +84,9 @@ export default function DeliveryList() {
   const { rows, totalPages, error } = state
 
   return (
-    <section className="admin-section" aria-labelledby="deliveries-heading">
+    <div className="deliveries">
       <div className="admin-toolbar">
-        <h2 id="deliveries-heading">Deliveries</h2>
+        <p className="admin-intro">Oldest orders first. A status change applies to every row of that order.</p>
         <div className="filter-group" role="group" aria-label="Show deliveries">
           {FILTERS.map((f) => (
             <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => changeFilter(f.key)}>
@@ -93,23 +96,21 @@ export default function DeliveryList() {
         </div>
       </div>
 
-      {notice?.ok && (
-        <p className="form-success" role="status">
-          {notice.text}
-        </p>
-      )}
-      {notice && !notice.ok && (
-        <p className="form-error" role="alert">
-          {notice.text}
-        </p>
-      )}
+      <div aria-live="polite">
+        {notice && (
+          <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`notice notice-${notice.kind}`}>
+            {notice.text}
+          </p>
+        )}
+      </div>
+
       {error && (
         <p className="form-error" role="alert">
           Could not load deliveries: {error}
         </p>
       )}
       {loading && rows.length === 0 && !error && <p>Loading deliveries…</p>}
-      {!loading && !error && rows.length === 0 && <p>No deliveries to show.</p>}
+      {!loading && !error && rows.length === 0 && <p className="empty-state">No deliveries to show.</p>}
 
       {rows.length > 0 && (
         <div className="table-scroll">
@@ -136,7 +137,7 @@ export default function DeliveryList() {
                     <td>#{row.deliveryId}</td>
                     <td>
                       <span>#{row.orderId}</span>
-                      <span className="cell-sub nowrap">{dateFormat.format(new Date(row.orderedAt))}</span>
+                      <span className="cell-sub nowrap">{DATE_FORMAT.format(new Date(row.orderedAt))}</span>
                     </td>
                     <td>{row.customerId}</td>
                     <td>
@@ -186,6 +187,6 @@ export default function DeliveryList() {
           </button>
         </nav>
       )}
-    </section>
+    </div>
   )
 }
