@@ -48,7 +48,16 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
   }
 
   const text = await response.text()
-  const data = text ? JSON.parse(text) : null
+  // Errors from outside our controllers (e.g. Spring's "Invalid CORS request", a proxy page)
+  // are plain text or HTML, not JSON. Treat those as "no details" instead of crashing on them.
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      if (response.ok) throw new ApiError(response.status, 'The server sent a response that could not be read.')
+    }
+  }
 
   if (!response.ok) {
     // Backend errors follow the ApiError record: { status, message, fieldErrors }
