@@ -106,6 +106,14 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
   max 48 per page); `GET /api/products/{slug}` returns one product with its details and variants.
 - Frontend code calls the backend through `frontend/src/api/client.js` (`apiFetch`), never `fetch` directly.
 
+## Orders and invoices
+
+- `POST /api/orders` (customers only) places the order, charges the card and creates its invoice in one transaction.
+  The response carries `invoiceId` and `invoiceNumber` (e.g. `INV-2026-000123`).
+- `GET /api/orders/{id}/invoice` returns the invoice as JSON; `GET /api/orders/{id}/invoice/pdf` returns it as a PDF.
+  Only the customer who placed the order can read them; for anyone else the answer is 404.
+- Invoice amounts come from `order_items`, which keep the prices paid at purchase time.
+
 ## Test cards (mock bank)
 
 `POST /api/orders` charges the card through a pretend bank (`payment/MockBankPaymentGateway`). No real money moves.
