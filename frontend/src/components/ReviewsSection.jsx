@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { fetchProductReviews } from '../api/reviews'
+import { useAuth } from '../auth/authContext'
+import ReviewForm from './ReviewForm'
 import './reviews.css'
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -14,10 +17,17 @@ function Stars({ filled, label }) {
   )
 }
 
+/** "Ada Lovelace" -> "Ada L.", the same short name the backend sends for other reviews. */
+function shortName(fullName = '') {
+  const [first = '', ...rest] = fullName.trim().split(/\s+/)
+  return rest.length > 0 ? `${first} ${rest[rest.length - 1][0]}.` : first
+}
+
 /**
  * Ratings and comments on the product page (SCRUM-41, requirement 5). The average and the number
  * of ratings come with the product; the reviews are loaded a page at a time. Every rating is
- * listed, but its comment shows only after a product manager approved it.
+ * listed, but its comment shows only after a product manager approved it. A logged-in customer
+ * can add their own rating (SCRUM-42): it shows in the list and the average right away.
  */
 export default function ReviewsSection({ productId, rating, ratingCount }) {
   const [reviews, setReviews] = useState([])
@@ -25,6 +35,9 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
   const [totalPages, setTotalPages] = useState(0)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState(null)
+  const [summary, setSummary] = useState({ average: Number(rating ?? 0), count: ratingCount })
+  const { user, loading: authLoading } = useAuth()
+  const location = useLocation()
 
   useEffect(() => {
     let cancelled = false
@@ -33,7 +46,12 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
         if (cancelled) return
         const content = data.content ?? []
         // The first page starts the list; "Show more reviews" adds each next page below it.
-        setReviews((current) => (page === 0 ? content : [...current, ...content]))
+        setReviews((current) => {
+          if (page === 0) return content
+          // A review the customer just posted can come again on a later page.
+          const known = new Set(current.map((review) => review.id))
+          return [...current, ...content.filter((review) => !known.has(review.id))]
+        })
         setTotalPages(data.totalPages ?? 0)
         setStatus('ok')
       })
@@ -52,17 +70,35 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
     setPage(page + 1)
   }
 
-  const average = Number(rating ?? 0)
+  /** The customer's own rating joins the list and the average without reloading the page. */
+  function handlePosted(review) {
+    setSummary(({ average, count }) => ({
+      average: (average * count + review.rating) / (count + 1),
+      count: count + 1,
+    }))
+    setReviews((current) => [
+      {
+        id: review.id,
+        rating: review.rating,
+        comment: null, // shown only after a product manager approved it
+        authorName: shortName(user?.fullName),
+        createdAt: review.createdAt,
+      },
+      ...current,
+    ])
+  }
+
+  const { average, count: ratingTotal } = summary
 
   return (
     <section className="product-reviews" aria-labelledby="reviews-heading">
       <h2 id="reviews-heading">Reviews</h2>
 
-      {ratingCount > 0 ? (
+      {ratingTotal > 0 ? (
         <p className="reviews-summary">
           <span className="reviews-average">{average.toFixed(1)}</span>
           <Stars filled={Math.round(average)} label={`Average rating ${average.toFixed(1)} out of 5`} />
-          <span className="reviews-count">{ratingCount === 1 ? '1 rating' : `${ratingCount} ratings`}</span>
+          <span className="reviews-count">{ratingTotal === 1 ? '1 rating' : `${ratingTotal} ratings`}</span>
         </p>
       ) : (
         <p className="reviews-empty">No reviews yet.</p>
@@ -73,7 +109,7 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
           Could not load the reviews: {error}
         </p>
       )}
-      {status === 'loading' && reviews.length === 0 && ratingCount > 0 && <p>Loading reviews…</p>}
+      {status === 'loading' && reviews.length === 0 && ratingTotal > 0 && <p>Loading reviews…</p>}
 
       {reviews.length > 0 && (
         <ul className="review-list" aria-label="Customer reviews">
@@ -95,6 +131,15 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
           Show more reviews
         </button>
       )}
+
+      {!authLoading && !user && (
+        <p className="review-login-hint">
+          <Link to="/login" state={{ from: location.pathname }}>
+            Log in to review
+          </Link>
+        </p>
+      )}
+      {user?.role === 'CUSTOMER' && <ReviewForm productId={productId} onPosted={handlePosted} />}
     </section>
   )
 }

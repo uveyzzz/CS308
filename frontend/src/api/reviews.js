@@ -27,3 +27,13 @@ export const PRODUCT_REVIEWS_PAGE_SIZE = 5
 export function fetchProductReviews(productId, page = 0, size = PRODUCT_REVIEWS_PAGE_SIZE) {
   return apiFetch(`/api/products/${productId}/reviews?page=${page}&size=${size}`)
 }
+
+/**
+ * Rates a product and optionally comments on it (SCRUM-42). Customers only.
+ * rating is 1 to 5, comment is optional (max 2000 characters).
+ * 201: { id, productId, rating, comment, commentStatus: 'PENDING' | ..., createdAt }
+ * 400: fieldErrors { rating, comment } - 403: no delivered order - 409: already reviewed.
+ */
+export function postReview(productId, { rating, comment }) {
+  return apiFetch(`/api/products/${productId}/reviews`, { method: 'POST', body: { rating, comment } })
+}

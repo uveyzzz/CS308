@@ -20,3 +20,17 @@
 .reviews-more { margin-top: 16px; padding: 8px 18px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
 .reviews-more:hover:not(:disabled) { background: var(--ink); color: #fff; }
 .reviews-more:disabled { opacity: 0.5; cursor: default; }
+
+/* Review form (SCRUM-42) */
+.review-form { display: grid; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 560px; }
+.review-form h3 { margin: 0; }
+.review-form-rating { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+.review-form-rating legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.review-form-rating label { position: relative; font-size: 1.9rem; line-height: 1; color: var(--line); cursor: pointer; }
+.review-form-rating label.is-on { color: #f5a524; }
+.review-form-rating input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.review-form-rating label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.review-form-count { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-align: right; }
+.review-form-done { margin: 20px 0 0; padding: 12px 16px; border-radius: var(--radius-inner); background: var(--field); font-weight: 600; }
+.review-login-hint { margin: 20px 0 0; color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
