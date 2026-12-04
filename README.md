@@ -23,7 +23,7 @@ docker-compose.yml                  local PostgreSQL
 Requirements: JDK 21, Maven 3.9+, Node 22+, Docker.
 
 ```bash
-# 1. Database
+# 1. Database and the test mail inbox (Mailpit)
 docker compose up -d
 
 # 2. Backend (first time: copy backend/.env.example to backend/.env and set JWT_SECRET)
@@ -37,6 +37,7 @@ npm run dev                  # tests: npm test
 ```
 
 Open http://localhost:5173. The home page shows "Backend is up" when everything is connected.
+Emails the backend sends (invoices) land in Mailpit at http://localhost:8025, never in a real mailbox.
 
 `backend/.env` is gitignored. Never commit it.
 
@@ -110,6 +111,10 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 
 - `POST /api/orders` (customers only) places the order, charges the card and creates its invoice in one transaction.
   The response carries `invoiceId` and `invoiceNumber` (e.g. `INV-2026-000123`).
+- Once that transaction has committed, the invoice PDF is emailed to the customer in the background
+  (`order/InvoiceMailListener`). A rolled-back order sends nothing. If the mail fails, the order still stands,
+  the error is logged and `invoices.emailed_at` stays empty; it is set when the mail is sent.
+  Locally the mail goes to Mailpit; for another SMTP server set the `MAIL_*` values in `backend/.env` (see `.env.example`).
 - `GET /api/orders/{id}/invoice` returns the invoice as JSON; `GET /api/orders/{id}/invoice/pdf` returns it as a PDF.
   Only the customer who placed the order can read them; for anyone else the answer is 404.
 - Invoice amounts come from `order_items`, which keep the prices paid at purchase time.

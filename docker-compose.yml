@@ -1,5 +1,5 @@
-# Local development database. Start it with:  docker compose up -d
-# The backend's default settings connect to it with no extra configuration.
+# Local development services: the database and a test mail inbox. Start them with:  docker compose up -d
+# The backend's default settings connect to both with no extra configuration.
 services:
   db:
     image: postgres:16-alpine
@@ -17,6 +17,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Test inbox for invoice emails (SCRUM-38). It catches every mail the backend sends;
+  # nothing reaches a real address. Read them at http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.21
+    container_name: cs308-mail
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   db-data:

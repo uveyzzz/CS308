@@ -21,6 +21,21 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # Invoice emails (SCRUM-38). Defaults point at the local Mailpit test inbox from
+  # docker-compose.yml (web view: http://localhost:8025). Never use a real mailbox here.
+  # For another SMTP server set MAIL_HOST / MAIL_PORT / MAIL_USERNAME / MAIL_PASSWORD in backend/.env.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      # A broken mail server must not keep a worker thread waiting for minutes.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   port: 8080
@@ -33,3 +48,6 @@ app:
     # can forge a manager's token. Set JWT_SECRET in backend/.env.
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+  mail:
+    # Sender address of invoice emails.
+    from: ${MAIL_FROM:CS308 Store <no-reply@store.test>}
