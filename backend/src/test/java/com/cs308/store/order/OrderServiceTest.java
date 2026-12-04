@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -24,6 +25,7 @@ import com.cs308.store.catalog.OrderableVariant;
 import com.cs308.store.catalog.ProductVariantRepository;
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.NotFoundException;
+import com.cs308.store.payment.PaymentDeclinedException;
 import com.cs308.store.payment.PaymentGateway;
 
 class OrderServiceTest {
@@ -186,5 +188,32 @@ class OrderServiceTest {
                 .isInstanceOf(NotFoundException.class);
 
         verify(variants, never()).decreaseStock(anyLong(), anyInt());
+    }
+
+    @Test
+    void declinedPaymentFailsAndNothingIsSaved() {
+        inStock(TEE_M_BLACK);
+        given(paymentGateway.charge(any(), eq(CARD))).willThrow(new PaymentDeclinedException("Insufficient funds"));
+
+        assertThatThrownBy(() -> service.place(USER, request(new OrderLineRequest(TEE, 2))))
+                .isInstanceOf(PaymentDeclinedException.class)
+                .hasMessage("Insufficient funds");
+
+        // The stock was already decreased; the exception rolls that back (@Transactional),
+        // and no order or line is written.
+        verify(variants).decreaseStock(TEE, 2);
+        verify(orders, never()).save(any());
+        verify(orderItems, never()).saveAll(any());
+    }
+
+    @Test
+    void theBankIsChargedTheOrderTotal() {
+        inStock(TEE_M_BLACK, HOODIE_L_GREY);
+
+        service.place(USER, request(new OrderLineRequest(TEE, 2), new OrderLineRequest(HOODIE, 1)));
+
+        ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(paymentGateway).charge(amount.capture(), eq(CARD));
+        assertThat(amount.getValue()).isEqualByComparingTo("279.80");
     }
 }

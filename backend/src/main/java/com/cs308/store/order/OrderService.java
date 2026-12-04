@@ -46,6 +46,7 @@ public class OrderService {
      *    The fixed order means two orders that share variants lock rows in the same order and
      *    cannot deadlock. 0 rows updated means not enough stock: the whole order fails.
      * 4. Charge the card only after the stock is reserved, so a stock failure never charges.
+     *    If the bank declines (PaymentDeclinedException, 402), the stock changes are rolled back too.
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
      */
     @Transactional

@@ -24,7 +24,10 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    /** POST /api/orders: 201 with the new order, 404 for an unknown variant, 409 when stock runs out. */
+    /**
+     * POST /api/orders: 201 with the new order, 402 when the bank declines the payment,
+     * 404 for an unknown variant, 409 when stock runs out.
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse place(@AuthenticationPrincipal Long userId, @Valid @RequestBody PlaceOrderRequest request) {

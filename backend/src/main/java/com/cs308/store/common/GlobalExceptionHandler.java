@@ -16,6 +16,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.cs308.store.payment.PaymentDeclinedException;
+
 /**
  * Turns exceptions into {@link ApiError} responses.
  * Internal details (stack traces, SQL) never reach the client.
@@ -47,6 +49,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleUnauthorized(UnauthorizedException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiError.of(HttpStatus.UNAUTHORIZED.value(), ex.getMessage()));
+    }
+
+    /** The bank refused the payment: 402 with the bank's reason (requirement 4). */
+    @ExceptionHandler(PaymentDeclinedException.class)
+    public ResponseEntity<ApiError> handlePaymentDeclined(PaymentDeclinedException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                .body(ApiError.of(HttpStatus.PAYMENT_REQUIRED.value(), ex.getMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

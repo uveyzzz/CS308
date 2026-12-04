@@ -105,3 +105,17 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 - Catalog: `GET /api/products?page=0&size=12` returns product cards (products table only, newest first,
   max 48 per page); `GET /api/products/{slug}` returns one product with its details and variants.
 - Frontend code calls the backend through `frontend/src/api/client.js` (`apiFetch`), never `fetch` directly.
+
+## Test cards (mock bank)
+
+`POST /api/orders` charges the card through a pretend bank (`payment/MockBankPaymentGateway`). No real money moves.
+
+| Card number | Result |
+| --- | --- |
+| `4111 1111 1111 1111` (or any other number that passes the Luhn check) | Approved |
+| `4000 0000 0000 9995` | Declined: `Insufficient funds` |
+| `4000 0000 0000 0002` | Declined: `Payment declined by the bank` |
+| A number that fails the Luhn check, e.g. `4111 1111 1111 1112` | Declined: `Invalid card number` |
+
+Send the number without spaces. A declined payment returns **402** with the reason in `message`,
+and nothing is saved: no order and no stock change. Only the last 4 digits are ever stored.

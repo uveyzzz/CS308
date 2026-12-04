@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.cs308.store.auth.JwtService;
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.config.SecurityConfig;
+import com.cs308.store.payment.PaymentDeclinedException;
 import com.cs308.store.user.Role;
 
 @WebMvcTest(OrderController.class)
@@ -119,5 +120,15 @@ class OrderControllerTest {
         given(orderService.place(eq(USER_ID), any())).willThrow(new ConflictException("Not enough stock"));
 
         placeOrder(loggedIn(Role.CUSTOMER), VALID_BODY).andExpect(status().isConflict());
+    }
+
+    @Test
+    void declinedPaymentBecomesA402WithTheBanksReason() throws Exception {
+        given(orderService.place(eq(USER_ID), any())).willThrow(new PaymentDeclinedException("Insufficient funds"));
+
+        placeOrder(loggedIn(Role.CUSTOMER), VALID_BODY)
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.status").value(402))
+                .andExpect(jsonPath("$.message").value("Insufficient funds"));
     }
 }
