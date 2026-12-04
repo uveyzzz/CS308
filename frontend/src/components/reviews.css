@@ -1,0 +1,22 @@
+/* Reviews on the product page (SCRUM-41). Uses the design tokens from index.css. */
+.product-reviews { grid-column: 1 / -1; margin-top: 28px; padding: 28px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.product-reviews h2 { margin: 0 0 12px; }
+
+.reviews-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; }
+.reviews-average { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; }
+.reviews-count { color: var(--muted); }
+.reviews-empty { margin: 0; color: var(--muted); }
+
+.review-stars { color: #f5a524; letter-spacing: 1px; white-space: nowrap; }
+.review-stars-empty { color: var(--line); }
+
+.review-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.review-item { padding: 16px 18px; border-radius: var(--radius-inner); background: var(--field); }
+.review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.875rem; }
+.review-author { font-weight: 700; }
+.review-meta time { color: var(--muted); }
+.review-comment { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.reviews-more { margin-top: 16px; padding: 8px 18px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.reviews-more:hover:not(:disabled) { background: var(--ink); color: #fff; }
+.reviews-more:disabled { opacity: 0.5; cursor: default; }

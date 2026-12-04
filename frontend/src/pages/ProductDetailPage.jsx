@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchProduct } from '../api/products'
 import { useCart } from '../cart/cartContext'
+import ReviewsSection from '../components/ReviewsSection'
 import { formatPrice } from '../utils/money'
 import './products.css'
 
@@ -172,6 +173,25 @@ export default function ProductDetailPage() {
         {added && <p role="status" className="added-message">Added to cart: {added}</p>}
 
         <dl className="product-specs">
+          {/* Clothing details (SCRUM-41). A product without them simply has no such row. */}
+          {product.material && (
+            <>
+              <dt>Material</dt>
+              <dd>{product.material}</dd>
+            </>
+          )}
+          {product.fit && (
+            <>
+              <dt>Fit</dt>
+              <dd>{product.fit}</dd>
+            </>
+          )}
+          {product.careInstructions && (
+            <>
+              <dt>Care instructions</dt>
+              <dd>{product.careInstructions}</dd>
+            </>
+          )}
           <dt>Model</dt>
           <dd>{product.model}</dd>
           <dt>Serial number</dt>
@@ -182,6 +202,9 @@ export default function ProductDetailPage() {
           <dd>{product.distributor}</dd>
         </dl>
       </div>
+
+      {/* Spans both columns, under the gallery and the details. key: a new product starts again from page 1. */}
+      <ReviewsSection key={product.id} productId={product.id} rating={product.rating} ratingCount={product.ratingCount ?? 0} />
     </article>
   )
 }
