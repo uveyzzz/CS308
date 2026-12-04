@@ -13,6 +13,8 @@ export default function ProductCard({ product }) {
   const { slug, name, price, discountedPrice, rating, stock, imageUrl } = product
   const hasDiscount = discountedPrice != null && discountedPrice < price
   const badge = stockBadge(stock)
+  // A product nobody has rated yet shows no stars instead of "0.0".
+  const rated = Number(rating) > 0
 
   return (
     <Link to={`/product/${slug}`} className="product-card" aria-label={name}>
@@ -32,9 +34,11 @@ export default function ProductCard({ product }) {
             <strong>{formatPrice(price)}</strong>
           )}
         </span>
-        <span className="product-rating" aria-label={`Rating ${Number(rating).toFixed(1)} out of 5`}>
-          ★ {Number(rating).toFixed(1)}
-        </span>
+        {rated && (
+          <span className="product-rating" aria-label={`Rating ${Number(rating).toFixed(1)} out of 5`}>
+            ★ {Number(rating).toFixed(1)}
+          </span>
+        )}
       </div>
     </Link>
   )

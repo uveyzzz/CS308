@@ -20,6 +20,11 @@ describe('ProductCard', () => {
     expect(screen.getByLabelText('Rating 4.5 out of 5')).toBeInTheDocument()
   })
 
+  it('shows no rating until the product has one', () => {
+    renderCard({ rating: 0 })
+    expect(screen.queryByLabelText(/^Rating/)).not.toBeInTheDocument()
+  })
+
   it('links to the product page by slug', () => {
     renderCard()
     expect(screen.getByRole('link', { name: 'Oud & Amber' })).toHaveAttribute('href', '/product/oud-amber')

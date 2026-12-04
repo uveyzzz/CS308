@@ -51,6 +51,23 @@ describe('apiFetch', () => {
     expect(error.fieldErrors).toEqual({ email: 'must not be blank' })
   })
 
+  it('gives a readable error when an error response is not JSON', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Invalid CORS request', { status: 403 }))
+
+    const error = await apiFetch('/api/auth/login', { method: 'POST', body: {} }).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(403)
+    expect(error.message).toBe('Request failed (403)')
+  })
+
+  it('throws ApiError when a successful response is not JSON', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html></html>', { status: 200 }))
+
+    const error = await apiFetch('/api/products').catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe('The server sent a response that could not be read.')
+  })
+
   it('clears a rejected token and announces it', async () => {
     mockFetch(401)
     setToken('expired')
