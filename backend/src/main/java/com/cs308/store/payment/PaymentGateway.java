@@ -12,6 +12,7 @@ public interface PaymentGateway {
      * Charges the card.
      *
      * @return the bank's transaction id, stored as orders.payment_ref
+     * @throws PaymentDeclinedException if the bank refuses the payment
      */
     String charge(BigDecimal amount, String cardNumber);
 }
