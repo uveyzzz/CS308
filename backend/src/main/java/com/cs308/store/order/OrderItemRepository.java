@@ -13,6 +13,9 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     List<OrderItem> findByOrderId(Long orderId);
 
+    /** The lines of several orders in one query, for a page of the order history (SCRUM-39). */
+    List<OrderItem> findByOrderIdInOrderByIdAsc(Collection<Long> orderIds);
+
     /**
      * The product manager's delivery list (requirement 12, SCRUM-40): one row per order line with
      * the same columns as the delivery_list view in V6, plus the order's status and date.

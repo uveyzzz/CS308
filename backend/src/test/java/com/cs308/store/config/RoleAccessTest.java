@@ -42,13 +42,14 @@ class RoleAccessTest {
     private static final String PRODUCTS = "/api/admin/products/ping";
     private static final String SUPPORT = "/api/admin/support/ping";
     private static final String UNKNOWN_ADMIN_AREA = "/api/admin/other/ping";
-    private static final String ORDERS = "/api/orders/ping";
+    // Not under any area or customer-only path, so every logged-in role may use it.
+    private static final String ORDINARY = "/api/ping";
     private static final String METHOD_CHECKED = "/api/reports/ping";
 
     @RestController
     public static class AreaEndpoints {
 
-        @GetMapping({ SALES, PRODUCTS, SUPPORT, UNKNOWN_ADMIN_AREA, ORDERS, "/api/products/1" })
+        @GetMapping({ SALES, PRODUCTS, SUPPORT, UNKNOWN_ADMIN_AREA, ORDINARY, "/api/products/1" })
         public String read() {
             return "ok";
         }
@@ -79,7 +80,7 @@ class RoleAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { SALES, PRODUCTS, SUPPORT, UNKNOWN_ADMIN_AREA, ORDERS, METHOD_CHECKED })
+    @ValueSource(strings = { SALES, PRODUCTS, SUPPORT, UNKNOWN_ADMIN_AREA, ORDINARY, METHOD_CHECKED })
     void withoutTokenReturns401(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(status().isUnauthorized());
@@ -116,7 +117,7 @@ class RoleAccessTest {
     @ParameterizedTest
     @EnumSource(Role.class)
     void everyLoggedInRoleReachesOrdinaryEndpoints(Role role) throws Exception {
-        mockMvc.perform(get(ORDERS).with(loggedInAs(role.name())))
+        mockMvc.perform(get(ORDINARY).with(loggedInAs(role.name())))
                 .andExpect(status().isOk());
     }
 
