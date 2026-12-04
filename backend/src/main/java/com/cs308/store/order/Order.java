@@ -88,6 +88,24 @@ public class Order {
         return status == OrderStatus.PROCESSING;
     }
 
+    /**
+     * Moves the order one step forward in delivery (requirement 3, SCRUM-40). Delivering also
+     * records when, and from then on the customer may review the products (requirement 5).
+     *
+     * @throws IllegalStateException if target is not the next status. DeliveryService checks this
+     *                               first and answers 409, so this is only a safety net.
+     */
+    public void advanceTo(OrderStatus target) {
+        if (status.next() != target) {
+            throw new IllegalStateException("An order in " + status + " cannot move to " + target);
+        }
+        this.status = target;
+        this.updatedAt = Instant.now();
+        if (target == OrderStatus.DELIVERED) {
+            this.deliveredAt = this.updatedAt;
+        }
+    }
+
     public Long getId() {
         return id;
     }

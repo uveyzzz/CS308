@@ -167,3 +167,33 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Deliveries tab (SCRUM-40). */
+.admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.admin-toolbar .admin-intro { margin: 0; }
+
+.filter-group { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-card); }
+.filter-group button { padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.filter-group button:hover { color: var(--ink); }
+.filter-group button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+
+.table-scroll { overflow-x: auto; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.admin-table th, .admin-table td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.admin-table th { color: var(--muted); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table .num { text-align: right; white-space: nowrap; }
+.admin-table .nowrap { white-space: nowrap; }
+.admin-table[aria-busy='true'] { opacity: 0.6; }
+.cell-sub { display: block; color: var(--muted); font-size: 0.85rem; }
+
+.status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.status--processing { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }
+.status--in_transit { background: color-mix(in srgb, var(--cobalt) 12%, var(--surface)); color: var(--cobalt); }
+.status--delivered { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); }
+
+.action-button { padding: 7px 14px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.action-button:hover:not(:disabled) { background: var(--ink); color: #fff; }
+.action-button:disabled { opacity: 0.5; cursor: default; }
+
+.admin-pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 24px; }

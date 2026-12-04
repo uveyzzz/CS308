@@ -5,6 +5,7 @@ import CartProvider from './cart/CartProvider'
 import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
 import AdminPage from './pages/AdminPage'
+import DeliveryListPage from './pages/admin/DeliveryListPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import CartPage from './pages/CartPage'
@@ -46,8 +47,7 @@ export default function App() {
                   <Route path={path} element={<ProductAdminPage />}>
                     <Route index element={<Navigate to="comments" replace />} />
                     <Route path="comments" element={<ReviewModerationPage />} />
-                    {/* SCRUM-40 replaces this placeholder with the delivery list. */}
-                    <Route path="deliveries" element={<AdminPage title="Deliveries" />} />
+                    <Route path="deliveries" element={<DeliveryListPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />
