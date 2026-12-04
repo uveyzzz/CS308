@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockApi, renderApp } from '../test/renderApp'
 
@@ -15,8 +15,16 @@ const PRODUCT = {
   ],
 }
 
-const open = (product = PRODUCT) => {
-  const fetchMock = mockApi({ [`GET /api/products/${product.slug}`]: [200, product] })
+const NO_REVIEWS = { content: [], totalPages: 0 }
+const reviewsRoute = (productId, page = 0) => `GET /api/products/${productId}/reviews?page=${page}&size=5`
+
+/** Opens the product page. The reviews below it are empty unless routes says otherwise. */
+const open = (product = PRODUCT, routes = {}) => {
+  const fetchMock = mockApi({
+    [`GET /api/products/${product.slug}`]: [200, product],
+    [reviewsRoute(product.id)]: [200, NO_REVIEWS],
+    ...routes,
+  })
   renderApp(`/product/${product.slug}`)
   return fetchMock
 }
@@ -137,5 +145,71 @@ describe('ProductDetailPage', () => {
     mockApi({ 'GET /api/products/oud-amber': [500, { message: 'Boom' }] })
     renderApp('/product/oud-amber')
     expect(await screen.findByRole('alert')).toHaveTextContent('Boom')
+  })
+})
+
+describe('ProductDetailPage clothing details (SCRUM-41)', () => {
+  it('shows material, fit and care instructions', async () => {
+    open({ ...PRODUCT, material: '100% cotton', fit: 'Regular', careInstructions: 'Machine wash at 30°C' })
+    await screen.findByRole('heading', { name: 'Oud & Amber' })
+    expect(screen.getByText('Material')).toBeInTheDocument()
+    expect(screen.getByText('100% cotton')).toBeInTheDocument()
+    expect(screen.getByText('Regular')).toBeInTheDocument()
+    expect(screen.getByText('Machine wash at 30°C')).toBeInTheDocument()
+  })
+
+  it('leaves out the rows a product does not have', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Oud & Amber' })
+    expect(screen.queryByText('Material')).not.toBeInTheDocument()
+    expect(screen.queryByText('Fit')).not.toBeInTheDocument()
+    expect(screen.queryByText('Care instructions')).not.toBeInTheDocument()
+  })
+})
+
+describe('ProductDetailPage reviews (SCRUM-41)', () => {
+  const ADA = { id: 1, rating: 5, comment: 'Lovely scent.', authorName: 'Ada L.', createdAt: '2026-11-30T12:00:00Z' }
+  // A rating whose comment is not approved yet: the backend sends comment: null.
+  const ALAN = { id: 2, rating: 3, comment: null, authorName: 'Alan T.', createdAt: '2026-11-29T12:00:00Z' }
+  const RATED = { ...PRODUCT, rating: 4, ratingCount: 2 }
+
+  it('shows the average, the number of ratings and each review', async () => {
+    open(RATED, { [reviewsRoute(7)]: [200, { content: [ADA, ALAN], totalPages: 1 }] })
+
+    expect(await screen.findByText('Lovely scent.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Average rating 4.0 out of 5' })).toBeInTheDocument()
+    expect(screen.getByText('2 ratings')).toBeInTheDocument()
+
+    const [first, second] = within(screen.getByRole('list', { name: 'Customer reviews' })).getAllByRole('listitem')
+    expect(within(first).getByRole('img', { name: '5 out of 5 stars' })).toBeInTheDocument()
+    expect(within(first).getByText('Ada L.')).toBeInTheDocument()
+    expect(within(first).getByText('30 Nov 2026')).toBeInTheDocument()
+    expect(within(second).getByText('Alan T.')).toBeInTheDocument()
+    expect(second.querySelector('.review-comment')).toBeNull()
+  })
+
+  it('says so when nobody has rated the product', async () => {
+    open({ ...PRODUCT, rating: 0, ratingCount: 0 })
+    expect(await screen.findByText('No reviews yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Customer reviews' })).not.toBeInTheDocument()
+  })
+
+  it('loads more reviews a page at a time', async () => {
+    open(RATED, {
+      [reviewsRoute(7, 0)]: [200, { content: [ADA], totalPages: 2 }],
+      [reviewsRoute(7, 1)]: [200, { content: [ALAN], totalPages: 2 }],
+    })
+    await screen.findByText('Lovely scent.')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show more reviews' }))
+
+    expect(await screen.findByText('Alan T.')).toBeInTheDocument()
+    expect(screen.getByText('Ada L.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show more reviews' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the reviews cannot be loaded', async () => {
+    open(RATED, { [reviewsRoute(7)]: [500, { message: 'Boom' }] })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the reviews: Boom')
   })
 })
