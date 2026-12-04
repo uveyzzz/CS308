@@ -105,14 +105,18 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 - Catalog: `GET /api/products?page=0&size=12` returns product cards (products table only, newest first,
   max 48 per page); `GET /api/products/{slug}` returns one product with its details and variants.
 - Frontend code calls the backend through `frontend/src/api/client.js` (`apiFetch`), never `fetch` directly.
+  For a file such as an invoice PDF use `apiFetchFile`, which sends the token the same way and returns a Blob.
 
 ## Orders and invoices
 
 - `POST /api/orders` (customers only) places the order, charges the card and creates its invoice in one transaction.
   The response carries `invoiceId` and `invoiceNumber` (e.g. `INV-2026-000123`).
 - `GET /api/orders/{id}/invoice` returns the invoice as JSON; `GET /api/orders/{id}/invoice/pdf` returns it as a PDF.
-  Only the customer who placed the order can read them; for anyone else the answer is 404.
+  Only the customer who placed the order can read them; another customer gets 404, and staff accounts get 403.
 - Invoice amounts come from `order_items`, which keep the prices paid at purchase time.
+- `GET /api/orders/mine?page=0&size=10` returns the logged-in customer's order history, newest first (max 50 per page):
+  status, total, dates, lines and `invoiceNumber`. The customer comes from the token; there is no user id parameter.
+  Every `GET /api/orders/**` endpoint is for customers only (403 for staff). The page is `/account/orders` ("My orders").
 
 ## Test cards (mock bank)
 
