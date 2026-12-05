@@ -55,7 +55,7 @@ export default function OrderConfirmation({ order }) {
         Thank you, your order is placed
       </h1>
       <p className="checkout-lead">
-        Order #{order.id} is being processed. The invoice was also sent to your email address.
+        Order #{order.id} is being processed. A copy of the invoice is being emailed to you.
       </p>
 
       <article className="invoice" aria-label={`Invoice ${order.invoiceNumber}`}>
