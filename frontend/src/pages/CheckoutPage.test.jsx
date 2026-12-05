@@ -109,6 +109,25 @@ describe('CheckoutPage', () => {
     expect(screen.queryByRole('button', { name: /Pay/ })).not.toBeInTheDocument()
   })
 
+  it('waits for the saved cart after a refresh instead of calling it empty', async () => {
+    const waiting = []
+    const fetchSpy = mockApi(BASE)
+    const realFetch = fetchSpy.getMockImplementation()
+    fetchSpy.mockImplementation((path, options) =>
+      path === '/api/cart' && options.method === 'GET'
+        ? new Promise((resolve) => waiting.push(() => resolve(new Response(JSON.stringify(CART), { status: 200 }))))
+        : realFetch(path, options),
+    )
+    renderApp('/checkout')
+
+    expect(await screen.findByText('Loading your cart…')).toBeInTheDocument()
+    expect(screen.queryByText('Your cart is empty.')).not.toBeInTheDocument()
+
+    waiting.forEach((release) => release())
+    expect(await screen.findByText('Linen Shirt')).toBeInTheDocument()
+    expect(payButton()).toHaveTextContent('Pay $159.30')
+  })
+
   it('tells a staff account that it cannot buy', async () => {
     mockApi({ 'GET /api/me': [200, { ...USER, role: 'PRODUCT_MANAGER' }] })
     renderApp('/checkout')

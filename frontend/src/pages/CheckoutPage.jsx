@@ -1,5 +1,6 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { fetchCart } from '../api/cart'
 import { placeOrder } from '../api/orders'
 import { useAuth } from '../auth/authContext'
 import { useCart } from '../cart/cartContext'
@@ -48,14 +49,44 @@ export default function CheckoutPage() {
   // A second click can land before React re-renders the disabled button; this stops it too.
   const sending = useRef(false)
 
+  // Right after a page refresh the customer's saved cart (SCRUM-24) is still on its way, so an
+  // empty cart may only mean "not loaded yet". Ask the backend once before saying it is empty.
+  const isCustomer = user.role === 'CUSTOMER'
+  const cartLooksEmpty = isCustomer && items.length === 0 && !order
+  const [emptyConfirmed, setEmptyConfirmed] = useState(false)
+  useEffect(() => {
+    if (!cartLooksEmpty || emptyConfirmed) return undefined
+    let cancelled = false
+    fetchCart()
+      .then((lines) => {
+        // Lines on the backend: keep waiting, the cart shows them in a moment.
+        if (!cancelled && (!Array.isArray(lines) || lines.length === 0)) setEmptyConfirmed(true)
+      })
+      .catch(() => {
+        if (!cancelled) setEmptyConfirmed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [cartLooksEmpty, emptyConfirmed])
+
   if (order) return <OrderConfirmation order={order} />
 
-  if (user.role !== 'CUSTOMER') {
+  if (!isCustomer) {
     return (
       <section className="checkout">
         <h1>Checkout</h1>
         <p>Staff accounts cannot place orders. Log in with a customer account to buy.</p>
         <Link to="/cart">Back to cart</Link>
+      </section>
+    )
+  }
+
+  if (items.length === 0 && !emptyConfirmed) {
+    return (
+      <section className="checkout">
+        <h1>Checkout</h1>
+        <p role="status">Loading your cart…</p>
       </section>
     )
   }
