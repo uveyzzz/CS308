@@ -108,6 +108,25 @@ class CartServiceTest {
         assertThat(savedLine().getQuantity()).isEqualTo(4);
     }
 
+    // SCRUM-30: the saved line and the guest line together may not go above the stock either.
+    @Test
+    void mergeCapsTheSavedAndTheGuestQuantityTogetherAtTheStock() {
+        variantWithStock(10, 5);
+        lineInCart(10, 3);
+
+        cartService.merge(USER_ID, List.of(new CartLineRequest(10L, 4)));
+
+        assertThat(savedLine().getQuantity()).isEqualTo(5);
+    }
+
+    @Test
+    void mergingAnEmptyGuestCartLeavesTheSavedCartAsItIs() {
+        cartService.merge(USER_ID, List.of());
+
+        verify(cartItems, never()).save(any());
+        verify(cartItems).findLines(USER_ID);
+    }
+
     @Test
     void mergeSkipsUnknownAndOutOfStockVariantsButKeepsTheRest() {
         variantWithStock(10, 5);

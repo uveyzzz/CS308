@@ -42,6 +42,22 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('link', { name: 'Product 8' })).toBeInTheDocument()
   })
 
+  // SCRUM-30: moving through the results keeps both the search and the chosen sort.
+  it('keeps the search and the sort when going to the next page', async () => {
+    mockApi({
+      'GET /api/products?page=0&size=12&sort=price_desc&q=g%C3%B6mlek': [200, { content: [item(1)], totalPages: 2 }],
+      'GET /api/products?page=1&size=12&sort=price_desc&q=g%C3%B6mlek': [200, { content: [item(13)], totalPages: 2 }],
+    })
+    renderApp('/search?q=gömlek&sort=price_desc')
+    await screen.findByRole('link', { name: 'Product 1' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByRole('link', { name: 'Product 13' })).toBeInTheDocument()
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+    expect(screen.getByLabelText('Sort by')).toHaveValue('price_desc')
+  })
+
   it('asks for a search and sends no request when the search is empty', async () => {
     const fetchMock = mockApi()
     renderApp('/search')

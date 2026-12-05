@@ -72,4 +72,19 @@ class ProductServiceSearchTest {
         verify(products).search(eq("%gömlek%"), pageable.capture());
         assertThat(pageable.getValue().getSort()).isEqualTo(ProductSort.PRICE_ASC.toSort());
     }
+
+    // SCRUM-30: search, category and sort all at once, as on a category page with a search.
+    @Test
+    void searchCategoryAndSortWorkTogether() {
+        given(categoryService.subtreeIds("women")).willReturn(Set.of(1L, 2L));
+        given(products.searchInCategories(any(), any(), any(Pageable.class))).willReturn(new PageImpl<>(List.of()));
+
+        service.list(1, 12, "women", ProductSort.POPULAR, "  GÖMLEK ");
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(products).searchInCategories(eq("%gömlek%"), eq(Set.of(1L, 2L)), pageable.capture());
+        assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getValue().getSort()).isEqualTo(ProductSort.POPULAR.toSort());
+        verify(products, never()).search(any(), any(Pageable.class));
+    }
 }
