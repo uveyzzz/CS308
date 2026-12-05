@@ -7,6 +7,27 @@ import { apiFetch, apiFetchFile } from './client'
 
 export const ORDER_PAGE_SIZE = 10
 
+/**
+ * Places the order (SCRUM-37). body: { items: [{ variantId, quantity }], shippingAddress,
+ * billingAddress, cardNumber }. Answers 201 with
+ * { id, status, totalAmount, cardLast4, createdAt, items, invoiceId, invoiceNumber }.
+ * Errors: 400 field errors, 402 payment declined (bank's reason), 404 unknown variant,
+ * 409 not enough stock (names the product).
+ */
+export function placeOrder(body) {
+  return apiFetch('/api/orders', { method: 'POST', body })
+}
+
+/**
+ * The order's invoice as JSON (SCRUM-36):
+ * { invoiceId, invoiceNumber, issuedAt, orderId, customerName, customerEmail, billingAddress,
+ *   shippingAddress, cardLast4, lines: [{ productName, variantLabel, quantity, unitPrice, lineTotal }],
+ *   totalAmount }
+ */
+export function fetchInvoice(orderId) {
+  return apiFetch(`/api/orders/${orderId}/invoice`)
+}
+
 /** Newest first. page starts at 0. */
 export function fetchMyOrders({ page = 0, size = ORDER_PAGE_SIZE } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) })
