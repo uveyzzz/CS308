@@ -35,6 +35,12 @@ describe('addLine', () => {
     expect(lines[0].quantity).toBe(5)
   })
 
+  // SCRUM-30: stock can drop while an item waits in the cart; adding again uses the new stock.
+  it('uses the latest stock when the same variant is added again', () => {
+    const lines = addLine(addLine([], SHIRT_M, 4, 5), SHIRT_M, 1, 3)
+    expect(lines[0]).toMatchObject({ quantity: 3, maxStock: 3 })
+  })
+
   it('ignores out-of-stock variants and non-positive quantities', () => {
     expect(addLine([], SHIRT_M, 1, 0)).toEqual([])
     expect(addLine([], SHIRT_M, 0, 5)).toEqual([])
@@ -94,6 +100,21 @@ describe('totals', () => {
     expect(subtotal(lines)).toBe(239.68)
     expect(subtotal(addLine([], { ...JEAN, price: 0.1 }, 3, 5))).toBe(0.3)
     expect(subtotal([])).toBe(0)
+  })
+})
+
+// SCRUM-30: the cart keeps the price after discount (the product page adds discountedPrice, the
+// saved cart reads final_price), so totals with discounts are plain sums of those prices.
+describe('totals with discounted prices', () => {
+  const JACKET_30_OFF = { variantId: 31, productId: 9, name: 'Stylish Denim Jacket', size: 'L', color: 'Blue', price: 69.99 }
+  const DRESS_20_OFF = { variantId: 32, productId: 10, name: 'Linen Summer Dress', size: 'S', color: 'Sand', price: 47.92 }
+
+  it('adds up discounted prices to the cent', () => {
+    const lines = addLine(addLine([], JACKET_30_OFF, 3, 5), DRESS_20_OFF, 2, 4)
+    // 69.99 * 3 is 209.97000000000003 in floating point; the cart must show 209.97.
+    expect(lineTotal(lines[0])).toBe(209.97)
+    expect(lineTotal(lines[1])).toBe(95.84)
+    expect(subtotal(lines)).toBe(305.81)
   })
 })
 

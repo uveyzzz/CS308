@@ -35,6 +35,19 @@ class SearchTextTest {
         assertThat(SearchText.toPattern("50%_off!")).isEqualTo("%50!%!_off!!%");
     }
 
+    // SCRUM-30: the text is cut before escaping, so a wildcard at the cut is never split from its escape.
+    @Test
+    void cuttingHappensBeforeEscaping() {
+        String typed = "a".repeat(SearchText.MAX_LENGTH - 1) + "%x";
+
+        assertThat(SearchText.toPattern(typed)).isEqualTo("%" + "a".repeat(SearchText.MAX_LENGTH - 1) + "!%%");
+    }
+
+    @Test
+    void turkishAndEnglishCapitalsFoldTogetherAndSpacesStay() {
+        assertThat(SearchText.toPattern("İPEK Gömlek SLIM")).isEqualTo("%ipek gömlek slim%");
+    }
+
     @Test
     void veryLongInputIsCut() {
         String pattern = SearchText.toPattern("a".repeat(500));

@@ -92,6 +92,30 @@ class ProductControllerTest {
         verify(productService).list(0, 12, null, ProductSort.NEWEST, "gömlek");
     }
 
+    // SCRUM-30: a category page with a search and a sort sends all three at once.
+    @Test
+    void passesTheSearchCategoryAndSortTogether() throws Exception {
+        given(productService.list(1, 12, "women", ProductSort.PRICE_ASC, "gömlek"))
+                .willReturn(new PageResponse<>(List.of(), 1, 12, 0, 0));
+
+        mockMvc.perform(get("/api/products").param("page", "1").param("category", "women")
+                .param("sort", "price_asc").param("q", "gömlek"))
+                .andExpect(status().isOk());
+
+        verify(productService).list(1, 12, "women", ProductSort.PRICE_ASC, "gömlek");
+    }
+
+    @Test
+    void unknownSortFallsBackToNewestAndKeepsTheSearch() throws Exception {
+        given(productService.list(0, 12, null, ProductSort.NEWEST, "jacket"))
+                .willReturn(new PageResponse<>(List.of(), 0, 12, 0, 0));
+
+        mockMvc.perform(get("/api/products").param("sort", "cheapest").param("q", "jacket"))
+                .andExpect(status().isOk());
+
+        verify(productService).list(0, 12, null, ProductSort.NEWEST, "jacket");
+    }
+
     @Test
     void unknownSlugReturns404InTheCommonErrorShape() throws Exception {
         given(productService.getBySlug("nope")).willThrow(new NotFoundException("Product not found"));
