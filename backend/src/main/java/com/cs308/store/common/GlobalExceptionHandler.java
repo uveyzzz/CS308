@@ -74,6 +74,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ApiError> handleFieldValidation(FieldValidationException ex) {
+        ApiError body = new ApiError(HttpStatus.BAD_REQUEST.value(), "Validation failed",
+                Map.of(ex.getField(), ex.getMessage()), Instant.now());
+        return ResponseEntity.badRequest().body(body);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)

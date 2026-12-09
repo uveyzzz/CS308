@@ -71,6 +71,23 @@ class InvoiceServiceTest {
     }
 
     @Test
+    void theInvoiceShowsTheTaxIdItWasIssuedWithNotTheCurrentProfile() {
+        given(invoices.findByOrderId(ORDER_ID)).willReturn(Optional.of(
+                new Invoice(ORDER_ID, "INV-2026-000042", new BigDecimal("279.80"), "12345678901")));
+        // The customer changed the profile after the order.
+        given(users.findById(OWNER).orElseThrow().getTaxId()).willReturn("99999999999");
+
+        InvoiceResponse invoice = service.getForCustomer(OWNER, ORDER_ID);
+
+        assertThat(invoice.customerTaxId()).isEqualTo("12345678901");
+    }
+
+    @Test
+    void anInvoiceWithoutATaxIdHasNone() {
+        assertThat(service.getForCustomer(OWNER, ORDER_ID).customerTaxId()).isNull();
+    }
+
+    @Test
     void linesUseThePricesPaidAtPurchaseTime() {
         InvoiceResponse invoice = service.getForCustomer(OWNER, ORDER_ID);
 

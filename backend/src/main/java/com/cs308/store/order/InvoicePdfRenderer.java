@@ -55,6 +55,9 @@ public class InvoicePdfRenderer {
             document.add(new Paragraph(" ", normal));
 
             document.add(new Paragraph("Customer: " + invoice.customerName() + " (" + invoice.customerEmail() + ")", normal));
+            if (invoice.customerTaxId() != null) {
+                document.add(new Paragraph("Tax ID: " + invoice.customerTaxId(), normal));
+            }
             document.add(new Paragraph("Billing address: " + invoice.billingAddress(), normal));
             document.add(new Paragraph("Shipping address: " + invoice.shippingAddress(), normal));
             document.add(new Paragraph("Paid with card ending in " + invoice.cardLast4(), normal));

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,9 @@ import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.payment.PaymentDeclinedException;
 import com.cs308.store.payment.PaymentGateway;
+import com.cs308.store.user.Role;
+import com.cs308.store.user.User;
+import com.cs308.store.user.UserRepository;
 
 class OrderServiceTest {
 
@@ -43,6 +47,7 @@ class OrderServiceTest {
     private ProductVariantRepository variants;
     private PaymentGateway paymentGateway;
     private ApplicationEventPublisher events;
+    private UserRepository users;
     private OrderService service;
 
     @BeforeEach
@@ -53,7 +58,8 @@ class OrderServiceTest {
         variants = mock(ProductVariantRepository.class);
         paymentGateway = mock(PaymentGateway.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new OrderService(orders, orderItems, invoices, variants, paymentGateway, events);
+        users = mock(UserRepository.class);
+        service = new OrderService(orders, orderItems, invoices, variants, paymentGateway, events, users);
         // The database gives the saved order its id; here the mock does.
         given(orders.save(any(Order.class))).willAnswer(invocation -> {
             Order order = invocation.getArgument(0);
@@ -246,6 +252,33 @@ class OrderServiceTest {
         assertThat(saved.getValue().getTotalAmount()).isEqualByComparingTo("279.80");
         assertThat(saved.getValue().getInvoiceNumber()).matches("INV-\\d{4}-000042");
         assertThat(response.invoiceNumber()).isEqualTo(saved.getValue().getInvoiceNumber());
+    }
+
+    @Test
+    void theInvoiceKeepsACopyOfTheCustomersTaxId() {
+        inStock(TEE_M_BLACK);
+        User customer = new User("Ali Veli", "ali@test.com", "a-bcrypt-hash", Role.CUSTOMER, "Istanbul");
+        customer.setTaxId("12345678901");
+        given(users.findById(USER)).willReturn(Optional.of(customer));
+
+        service.place(USER, request(new OrderLineRequest(TEE, 1)));
+
+        ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoices).save(saved.capture());
+        assertThat(saved.getValue().getCustomerTaxId()).isEqualTo("12345678901");
+    }
+
+    @Test
+    void aCustomerWithoutATaxIdGetsAnInvoiceWithoutOne() {
+        inStock(TEE_M_BLACK);
+        given(users.findById(USER)).willReturn(Optional.of(
+                new User("Ali Veli", "ali@test.com", "a-bcrypt-hash", Role.CUSTOMER, "Istanbul")));
+
+        service.place(USER, request(new OrderLineRequest(TEE, 1)));
+
+        ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoices).save(saved.capture());
+        assertThat(saved.getValue().getCustomerTaxId()).isNull();
     }
 
     /** SCRUM-38: the invoice email is triggered by this event, which listeners see after the commit. */

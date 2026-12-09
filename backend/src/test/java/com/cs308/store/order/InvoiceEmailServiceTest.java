@@ -58,7 +58,7 @@ class InvoiceEmailServiceTest {
         invoice = new Invoice(ORDER, "INV-2026-000042", new BigDecimal("279.80"));
         ReflectionTestUtils.setField(invoice, "id", 5L);
         InvoiceResponse data = new InvoiceResponse(5L, "INV-2026-000042", Instant.now(), ORDER, "Ada Lovelace",
-                "ada@example.com", "Tuzla, Istanbul", "Tuzla, Istanbul", "1111",
+                "ada@example.com", null, "Tuzla, Istanbul", "Tuzla, Istanbul", "1111",
                 List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"),
                         new BigDecimal("159.80"))),
                 new BigDecimal("279.80"));

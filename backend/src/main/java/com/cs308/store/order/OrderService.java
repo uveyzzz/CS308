@@ -18,6 +18,8 @@ import com.cs308.store.catalog.ProductVariantRepository;
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.payment.PaymentGateway;
+import com.cs308.store.user.User;
+import com.cs308.store.user.UserRepository;
 
 /** Placing an order (requirements 3, 4, 18; SCRUM-26). */
 @Service
@@ -29,15 +31,18 @@ public class OrderService {
     private final InvoiceRepository invoices;
     private final PaymentGateway paymentGateway;
     private final ApplicationEventPublisher events;
+    private final UserRepository users;
 
     public OrderService(OrderRepository orders, OrderItemRepository orderItems, InvoiceRepository invoices,
-            ProductVariantRepository variants, PaymentGateway paymentGateway, ApplicationEventPublisher events) {
+            ProductVariantRepository variants, PaymentGateway paymentGateway, ApplicationEventPublisher events,
+            UserRepository users) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.invoices = invoices;
         this.variants = variants;
         this.paymentGateway = paymentGateway;
         this.events = events;
+        this.users = users;
     }
 
     /**
@@ -53,8 +58,8 @@ public class OrderService {
      * 4. Charge the card only after the stock is reserved, so a stock failure never charges.
      *    If the bank declines (PaymentDeclinedException, 402), the stock changes are rolled back too.
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
-     * 6. Create its invoice (requirement 4, SCRUM-36). It is in the same transaction, so there is
-     *    never an order without an invoice.
+     * 6. Create its invoice (requirement 4, SCRUM-36), with a copy of the customer's tax ID.
+     *    It is in the same transaction, so there is never an order without an invoice.
      * 7. Announce the invoice. InvoiceMailListener emails it only after this transaction commits,
      *    so a rolled-back order never sends mail (SCRUM-38).
      */
@@ -94,7 +99,9 @@ public class OrderService {
         }
         orderItems.saveAll(items);
 
-        Invoice invoice = invoices.save(new Invoice(order.getId(), InvoiceNumbers.of(order), total));
+        // The invoice keeps a copy of the tax ID, so a later profile change cannot alter it (requirement 14).
+        String taxId = users.findById(userId).map(User::getTaxId).orElse(null);
+        Invoice invoice = invoices.save(new Invoice(order.getId(), InvoiceNumbers.of(order), total, taxId));
         events.publishEvent(new InvoiceIssuedEvent(userId, order.getId()));
 
         return OrderResponse.from(order, items, invoice);
