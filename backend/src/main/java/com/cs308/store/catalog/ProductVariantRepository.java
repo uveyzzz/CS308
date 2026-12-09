@@ -15,6 +15,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     /** Price, cost and names of the given variants in one query, for placing an order (SCRUM-26). */
     @Query(value = """
             SELECT v.id                                      AS "variantId",
+                   p.id                                      AS "productId",
                    p.name                                    AS "productName",
                    v.size                                    AS "size",
                    v.color                                   AS "color",
@@ -43,4 +44,16 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             WHERE id = :id AND stock_quantity >= :quantity
             """, nativeQuery = true)
     int decreaseStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+    /**
+     * Adds the quantity sold to the product's sales count, which the "Popular" sort uses
+     * (requirement 7, SCRUM-47). Called inside the order's transaction, so a failed order undoes it.
+     */
+    @Modifying
+    @Query(value = """
+            UPDATE products
+            SET sales_count = sales_count + :quantity
+            WHERE id = :productId
+            """, nativeQuery = true)
+    int increaseSalesCount(@Param("productId") Long productId, @Param("quantity") int quantity);
 }
