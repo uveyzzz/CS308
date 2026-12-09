@@ -3,7 +3,10 @@ package com.cs308.store.order;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import com.cs308.store.common.TaxIdConverter;
+
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -35,14 +38,28 @@ public class Invoice {
     @Column
     private Instant emailedAt;
 
-    /** JPA needs an empty constructor; application code uses the one below. */
+    /**
+     * The customer's tax ID when the invoice was issued (V10), stored encrypted. It is copied, not
+     * read from the profile, so changing the profile later does not change an issued invoice.
+     */
+    @Convert(converter = TaxIdConverter.class)
+    @Column(name = "customer_tax_id", updatable = false)
+    private String customerTaxId;
+
+    /** JPA needs an empty constructor; application code uses the ones below. */
     protected Invoice() {
     }
 
+    /** An invoice for a customer without a tax ID. */
     public Invoice(Long orderId, String invoiceNumber, BigDecimal totalAmount) {
+        this(orderId, invoiceNumber, totalAmount, null);
+    }
+
+    public Invoice(Long orderId, String invoiceNumber, BigDecimal totalAmount, String customerTaxId) {
         this.orderId = orderId;
         this.invoiceNumber = invoiceNumber;
         this.totalAmount = totalAmount;
+        this.customerTaxId = customerTaxId;
         this.issuedAt = Instant.now();
     }
 
@@ -76,5 +93,9 @@ public class Invoice {
 
     public Instant getEmailedAt() {
         return emailedAt;
+    }
+
+    public String getCustomerTaxId() {
+        return customerTaxId;
     }
 }

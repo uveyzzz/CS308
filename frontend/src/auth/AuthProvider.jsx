@@ -43,7 +43,11 @@ export default function AuthProvider({ children }) {
       loading,
       login: async (credentials) => startSession(await loginUser(credentials)),
       register: async (data) => startSession(await registerUser(data)),
-      saveProfile: async (changes) => setUser(await updateProfile(changes)),
+      saveProfile: async (changes) => {
+        const saved = await updateProfile(changes)
+        setUser(saved)
+        return saved
+      },
       logout: () => {
         setToken(null)
         setUser(null)

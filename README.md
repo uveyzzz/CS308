@@ -26,7 +26,7 @@ Requirements: JDK 21, Maven 3.9+, Node 22+, Docker.
 # 1. Database and the test mail inbox (Mailpit)
 docker compose up -d
 
-# 2. Backend (first time: copy backend/.env.example to backend/.env and set JWT_SECRET)
+# 2. Backend (first time: copy backend/.env.example to backend/.env and set JWT_SECRET and TAX_ID_KEY)
 cd backend
 mvn spring-boot:run          # tests: mvn test
 
@@ -74,6 +74,19 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 ## Accounts and roles
 
 - The backend needs `JWT_SECRET` in `backend/.env`, at least 32 characters, or it does not start.
+- It also needs `TAX_ID_KEY`: 32 random bytes in Base64 (`openssl rand -base64 32`). Customers' tax IDs are stored
+  encrypted with it (AES-256-GCM, `common/TaxIdConverter`); the database only ever holds the encrypted value.
+  Everyone who connects to the shared Supabase database must use the same key, so ask a teammate for it.
+  A lost key makes every stored tax ID unreadable. Never commit it, and never log a tax ID.
+- The profile (`PATCH /api/me`, requirement 14) changes only the fields it is sent; a left-out field keeps its value.
+  - `fullName`, `homeAddress`, `billingAddress` (the checkout default; each order keeps its own copy).
+  - `taxId`: 10 or 11 digits.
+  - `gender`: `FEMALE`, `MALE`, `OTHER` or `PREFER_NOT_TO_SAY`. Sign-up takes it too, optionally.
+  - `birthDate`: `YYYY-MM-DD`, before today and not before 1900.
+  - For the optional fields an empty value removes it.
+  - `email` needs `currentPassword` as well, so a stolen token alone cannot take over the account. A wrong
+    password gives 400 (not 401, which would log the user out); an address someone else uses gives 409.
+    The token holds the user id, not the email, so the session keeps working and the next login uses the new email.
 - Sign-up always creates a `CUSTOMER`. The staff accounts come from the `V2` migration:
   `sales.manager@store.test`, `product.manager@store.test` and `support.agent@store.test`.
   Their password is shared in the team chat, never in the repo.
@@ -119,6 +132,8 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 - `GET /api/orders/{id}/invoice` returns the invoice as JSON; `GET /api/orders/{id}/invoice/pdf` returns it as a PDF.
   Only the customer who placed the order can read them; another customer gets 404, and staff accounts get 403.
 - Invoice amounts come from `order_items`, which keep the prices paid at purchase time.
+- The invoice keeps a copy of the customer's tax ID from when it was issued (`invoices.customer_tax_id`, encrypted),
+  and the PDF prints it. A later profile change does not alter an issued invoice. Without a tax ID, the line is left out.
 - `GET /api/orders/mine?page=0&size=10` returns the logged-in customer's order history, newest first (max 50 per page):
   status, total, dates, lines and `invoiceNumber`. The customer comes from the token; there is no user id parameter.
   Every `GET /api/orders/**` endpoint is for customers only (403 for staff). The page is `/account/orders` ("My orders").

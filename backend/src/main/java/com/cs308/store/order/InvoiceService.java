@@ -40,8 +40,8 @@ public class InvoiceService {
 
         var lines = orderItems.findByOrderIdOrderByIdAsc(orderId).stream().map(InvoiceResponse.Line::from).toList();
         return new InvoiceResponse(invoice.getId(), invoice.getInvoiceNumber(), invoice.getIssuedAt(), order.getId(),
-                customer.getFullName(), customer.getEmail(), order.getBillingAddress(), order.getShippingAddress(),
-                order.getCardLast4(), lines, invoice.getTotalAmount());
+                customer.getFullName(), customer.getEmail(), invoice.getCustomerTaxId(), order.getBillingAddress(),
+                order.getShippingAddress(), order.getCardLast4(), lines, invoice.getTotalAmount());
     }
 
     /** A PDF file and the name to save it under. */

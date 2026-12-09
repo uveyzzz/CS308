@@ -37,6 +37,20 @@ describe('RegisterPage', () => {
     })
   })
 
+  // SCRUM-52: gender can be given at sign-up.
+  it('sends the chosen gender', async () => {
+    const fetchSpy = mockApi({ 'POST /api/auth/register': [201, { token: 'abc', user: USER }] })
+    const user = userEvent.setup()
+    renderApp('/register')
+
+    await user.selectOptions(screen.getByLabelText('Gender (optional)'), 'Prefer not to say')
+    await fillIn(user)
+    await screen.findByRole('heading', { name: 'Welcome' })
+
+    const [, options] = fetchSpy.mock.calls.find(([path]) => path === '/api/auth/register')
+    expect(JSON.parse(options.body).gender).toBe('PREFER_NOT_TO_SAY')
+  })
+
   it('shows validation messages next to their fields', async () => {
     mockApi({
       'POST /api/auth/register': [
