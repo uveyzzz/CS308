@@ -7,7 +7,15 @@ import { useCart } from '../cart/cartContext'
 import { lineTotal } from '../cart/cartLogic'
 import FormField from '../components/FormField'
 import { formatPrice } from '../utils/money'
-import { ADDRESS_MAX_LENGTH, formatCardNumber, orderRequest, validateCheckout } from './checkout/checkoutValidation'
+import {
+  ADDRESS_MAX_LENGTH,
+  describeFieldErrors,
+  formatCardInput,
+  formatCvvInput,
+  formatExpiryInput,
+  orderRequest,
+  validateCheckout,
+} from './checkout/checkoutValidation'
 import OrderConfirmation from './checkout/OrderConfirmation'
 import './cart.css'
 import './checkout/checkout.css'
@@ -52,6 +60,7 @@ export default function CheckoutPage() {
   // Right after a page refresh the customer's saved cart (SCRUM-24) is still on its way, so an
   // empty cart may only mean "not loaded yet". Ask the backend once before saying it is empty.
   const isCustomer = user.role === 'CUSTOMER'
+  const formRef = useRef(null)
   const cartLooksEmpty = isCustomer && items.length === 0 && !order
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
   useEffect(() => {
@@ -110,6 +119,27 @@ export default function CheckoutPage() {
     }
   }
 
+  // SCRUM-50: the card fields are formatted while typing (grouped card number, MM/YY, digits-only
+  // CVV); the rules are in checkoutValidation.js. The card number keeps the caret where it was.
+  function changeCardNumber(event) {
+    const input = event.target
+    const { value, caret } = formatCardInput(input.value, input.selectionStart ?? input.value.length, values.cardNumber)
+    setValues((current) => ({ ...current, cardNumber: value }))
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input.setSelectionRange(caret, caret)
+    })
+  }
+
+  function changeExpiry(event) {
+    const expiry = formatExpiryInput(event.target.value, values.expiry)
+    setValues((current) => ({ ...current, expiry }))
+  }
+
+  function changeCvv(event) {
+    const cvv = formatCvvInput(event.target.value)
+    setValues((current) => ({ ...current, cvv }))
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     if (sending.current) return
@@ -117,7 +147,14 @@ export default function CheckoutPage() {
 
     const errors = validateCheckout(values)
     setFieldErrors(errors)
-    if (Object.keys(errors).length > 0) return
+    if (Object.keys(errors).length > 0) {
+      // SCRUM-49: say next to the Pay button what is wrong and take the customer to the first
+      // marked field. Before, the message only appeared under that field, which could be far
+      // above the button, so clicking Pay seemed to do nothing.
+      setFailure({ text: describeFieldErrors(errors) })
+      requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
+      return
+    }
 
     sending.current = true
     setSubmitting(true)
@@ -144,7 +181,7 @@ export default function CheckoutPage() {
       <h1>Checkout</h1>
 
       <div className="checkout-layout">
-        <form className="checkout-form" onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} className="checkout-form" onSubmit={handleSubmit} noValidate>
           <fieldset>
             <legend>Shipping</legend>
             <TextAreaField
@@ -187,8 +224,7 @@ export default function CheckoutPage() {
               placeholder="1234 5678 9012 3456"
               value={values.cardNumber}
               error={fieldErrors.cardNumber}
-              onChange={change('cardNumber')}
-              onBlur={() => setValues((current) => ({ ...current, cardNumber: formatCardNumber(current.cardNumber) }))}
+              onChange={changeCardNumber}
             />
             <div className="checkout-row">
               <FormField
@@ -198,7 +234,7 @@ export default function CheckoutPage() {
                 placeholder="MM/YY"
                 value={values.expiry}
                 error={fieldErrors.expiry}
-                onChange={change('expiry')}
+                onChange={changeExpiry}
               />
               <FormField
                 label="CVV"
@@ -207,7 +243,7 @@ export default function CheckoutPage() {
                 maxLength={4}
                 value={values.cvv}
                 error={fieldErrors.cvv}
-                onChange={change('cvv')}
+                onChange={changeCvv}
               />
             </div>
             <p className="checkout-hint">Only the card number goes to the bank. The expiry date and CVV are not stored.</p>
@@ -272,6 +308,10 @@ function describeFailure(error) {
     case 403:
       return { text: 'This account cannot place orders.' }
     default:
+      // No status: the request never got an answer (server down, no connection).
+      if (!error.status) {
+        return { text: 'Could not reach the server, so no order was placed. Check your connection and try again.' }
+      }
       return { text: `Could not place the order: ${error.message}` }
   }
 }
