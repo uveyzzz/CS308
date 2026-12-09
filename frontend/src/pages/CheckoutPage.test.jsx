@@ -367,6 +367,37 @@ describe('CheckoutPage card fields and Pay feedback', () => {
     expect(expiry).toHaveValue('12/30')
   })
 
+  it('keeps all four CVV digits when they are pasted together with other characters', async () => {
+    const { user } = await openCheckout()
+    const cvv = screen.getByLabelText('CVV')
+
+    // A length limit on the field itself would cut "1a2b3c4" to "1a2b" before formatting.
+    expect(cvv).not.toHaveAttribute('maxlength')
+    await user.click(cvv)
+    await user.paste('1a2b3c4')
+    expect(cvv).toHaveValue('1234')
+  })
+
+  it('scrolls the first marked field to the middle of the screen, clear of the header', async () => {
+    const scrolled = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function record(options) {
+      scrolled.push([this.getAttribute('autocomplete'), options])
+    }
+    try {
+      const { user } = await openCheckout()
+      await user.clear(screen.getByLabelText('Shipping address'))
+      await user.click(payButton())
+
+      await vi.waitFor(() =>
+        expect(scrolled).toContainEqual(['shipping street-address', { block: 'center', behavior: 'smooth' }]),
+      )
+      expect(screen.getByLabelText('Shipping address')).toHaveFocus()
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
   it('takes only digits in the CVV, at most four', async () => {
     const { user } = await openCheckout()
     const cvv = screen.getByLabelText('CVV')
