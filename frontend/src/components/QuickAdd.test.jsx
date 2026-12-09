@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchProduct } from '../api/products'
@@ -63,7 +63,8 @@ describe('QuickAdd', () => {
       1,
       5,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('Added L / Blue')
+    // The cart's notification says what was added; the picker just closes.
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('adds the only variant in stock straight away', async () => {
@@ -73,8 +74,8 @@ describe('QuickAdd', () => {
 
     await user.click(screen.getByRole('button', { name: 'Quick add Linen Shirt' }))
 
-    expect(await screen.findByText('Added M / White')).toBeInTheDocument()
-    expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ variantId: 71 }), 1, 4)
+    await waitFor(() => expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ variantId: 71 }), 1, 4))
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('says so when the sizes cannot be loaded', async () => {
