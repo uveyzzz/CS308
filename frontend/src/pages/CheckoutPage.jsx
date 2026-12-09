@@ -152,7 +152,13 @@ export default function CheckoutPage() {
       // marked field. Before, the message only appeared under that field, which could be far
       // above the button, so clicking Pay seemed to do nothing.
       setFailure({ text: describeFieldErrors(errors) })
-      requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector('[aria-invalid="true"]')
+        if (!first) return
+        // Center it: scrolling only to the top edge leaves it under the sticky header.
+        first.focus({ preventScroll: true })
+        first.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      })
       return
     }
 
@@ -240,7 +246,6 @@ export default function CheckoutPage() {
                 label="CVV"
                 autoComplete="cc-csc"
                 inputMode="numeric"
-                maxLength={4}
                 value={values.cvv}
                 error={fieldErrors.cvv}
                 onChange={changeCvv}
