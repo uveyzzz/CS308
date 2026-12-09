@@ -1,0 +1,21 @@
+/* The typed quantity (SCRUM-51). Looks like the number that used to sit between − and +
+   (.quantity span in products.css), and shows a focus ring while it is being edited. */
+.quantity input {
+  width: 3.2ch;
+  min-width: 26px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.quantity input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  background: var(--surface);
+}

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { useCart } from '../cart/cartContext'
 import { lineTotal } from '../cart/cartLogic'
+import QuantityInput from '../components/QuantityInput'
 import { formatPrice } from '../utils/money'
 import './cart.css'
 
@@ -54,7 +55,6 @@ export default function CartPage() {
 
 function CartLine({ line, onChange, onRemove }) {
   const label = `${line.name} (${line.size} / ${line.color})`
-  const atStock = Number.isFinite(line.maxStock) && line.quantity >= line.maxStock
 
   return (
     <li className="cart-line">
@@ -68,25 +68,12 @@ function CartLine({ line, onChange, onRemove }) {
         </p>
         <p className="cart-line-price">{formatPrice(line.price)} each</p>
       </div>
-      <div className="quantity">
-        <button
-          type="button"
-          aria-label={`Decrease quantity of ${label}`}
-          disabled={line.quantity <= 1}
-          onClick={() => onChange(line.variantId, line.quantity - 1)}
-        >
-          −
-        </button>
-        <span aria-label={`Quantity of ${label}`}>{line.quantity}</span>
-        <button
-          type="button"
-          aria-label={`Increase quantity of ${label}`}
-          disabled={atStock}
-          onClick={() => onChange(line.variantId, line.quantity + 1)}
-        >
-          +
-        </button>
-      </div>
+      <QuantityInput
+        value={line.quantity}
+        max={line.maxStock}
+        name={label}
+        onChange={(quantity) => onChange(line.variantId, quantity)}
+      />
       <strong className="cart-line-total" aria-label={`Total for ${label}`}>
         {formatPrice(lineTotal(line))}
       </strong>
