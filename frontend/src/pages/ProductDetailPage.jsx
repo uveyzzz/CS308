@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchProduct } from '../api/products'
 import { useCart } from '../cart/cartContext'
+import ProductDetailsSection from '../components/ProductDetailsSection'
 import ReviewsSection from '../components/ReviewsSection'
 import { formatPrice } from '../utils/money'
 import './products.css'
@@ -88,122 +89,97 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <article className="product-detail">
-      <div className="product-gallery">
-        <img className="product-gallery-main" src={product.images[imageIndex]} alt={product.name} />
-        <div className="product-gallery-thumbs">
-          {product.images.map((src, i) => (
-            <button
-              key={src + i}
-              type="button"
-              aria-label={`Show image ${i + 1}`}
-              aria-pressed={i === imageIndex}
-              onClick={() => setImageIndex(i)}
-            >
-              <img src={src} alt="" />
-            </button>
-          ))}
+    <article className="product-page">
+      {/* Images and the buying part side by side. Kept in their own grid so the sticky gallery
+          stops at the end of the buying part instead of sliding over the sections below (SCRUM-53). */}
+      <div className="product-detail">
+        <div className="product-gallery">
+          <img className="product-gallery-main" src={product.images[imageIndex]} alt={product.name} />
+          <div className="product-gallery-thumbs">
+            {product.images.map((src, i) => (
+              <button
+                key={src + i}
+                type="button"
+                aria-label={`Show image ${i + 1}`}
+                aria-pressed={i === imageIndex}
+                onClick={() => setImageIndex(i)}
+              >
+                <img src={src} alt="" />
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="product-info">
-        <h1>{product.name}</h1>
-        <p className="product-price product-price-large">
-          {hasDiscount ? (
-            <>
-              <strong>{formatPrice(product.discountedPrice)}</strong>
-              <s aria-label="Original price">{formatPrice(product.price)}</s>
-            </>
-          ) : (
-            <strong>{formatPrice(product.price)}</strong>
-          )}
-        </p>
-        <p>{product.description}</p>
+        <div className="product-info">
+          <h1>{product.name}</h1>
+          <p className="product-price product-price-large">
+            {hasDiscount ? (
+              <>
+                <strong>{formatPrice(product.discountedPrice)}</strong>
+                <s aria-label="Original price">{formatPrice(product.price)}</s>
+              </>
+            ) : (
+              <strong>{formatPrice(product.price)}</strong>
+            )}
+          </p>
+          <fieldset className="option-group">
+            <legend>Size</legend>
+            {sizes.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className="option-chip"
+                aria-pressed={s === size}
+                disabled={!canBuy(s, color)}
+                onClick={() => choose(setSize, s)}
+              >
+                {s}
+              </button>
+            ))}
+          </fieldset>
 
-        <fieldset className="option-group">
-          <legend>Size</legend>
-          {sizes.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="option-chip"
-              aria-pressed={s === size}
-              disabled={!canBuy(s, color)}
-              onClick={() => choose(setSize, s)}
-            >
-              {s}
-            </button>
-          ))}
-        </fieldset>
+          <fieldset className="option-group">
+            <legend>Color</legend>
+            {colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="option-chip"
+                aria-pressed={c === color}
+                disabled={!canBuy(size, c)}
+                onClick={() => choose(setColor, c)}
+              >
+                {c}
+              </button>
+            ))}
+          </fieldset>
 
-        <fieldset className="option-group">
-          <legend>Color</legend>
-          {colors.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="option-chip"
-              aria-pressed={c === color}
-              disabled={!canBuy(size, c)}
-              onClick={() => choose(setColor, c)}
-            >
-              {c}
-            </button>
-          ))}
-        </fieldset>
+          <p className={`stock-line ${stock <= 0 ? 'stock-line-out' : ''}`} aria-live="polite">
+            {stock <= 0 ? 'Out of stock' : `Stock: ${stock}`}
+          </p>
 
-        <p className={`stock-line ${stock <= 0 ? 'stock-line-out' : ''}`} aria-live="polite">
-          {stock <= 0 ? 'Out of stock' : `Stock: ${stock}`}
-        </p>
-
-        <div className="buy-row">
-          <div className="quantity">
-            <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}>
-              −
-            </button>
-            <span aria-label="Quantity">{quantity}</span>
-            <button type="button" aria-label="Increase quantity" disabled={quantity >= stock} onClick={() => setQuantity(quantity + 1)}>
-              +
+          <div className="buy-row">
+            <div className="quantity">
+              <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}>
+                −
+              </button>
+              <span aria-label="Quantity">{quantity}</span>
+              <button type="button" aria-label="Increase quantity" disabled={quantity >= stock} onClick={() => setQuantity(quantity + 1)}>
+                +
+              </button>
+            </div>
+            <button type="button" className="primary-button" disabled={stock <= 0} onClick={handleAdd}>
+              Add to cart
             </button>
           </div>
-          <button type="button" className="primary-button" disabled={stock <= 0} onClick={handleAdd}>
-            Add to cart
-          </button>
+          {added && <p role="status" className="added-message">Added to cart: {added}</p>}
         </div>
-        {added && <p role="status" className="added-message">Added to cart: {added}</p>}
-
-        <dl className="product-specs">
-          {/* Clothing details (SCRUM-41). A product without them simply has no such row. */}
-          {product.material && (
-            <>
-              <dt>Material</dt>
-              <dd>{product.material}</dd>
-            </>
-          )}
-          {product.fit && (
-            <>
-              <dt>Fit</dt>
-              <dd>{product.fit}</dd>
-            </>
-          )}
-          {product.careInstructions && (
-            <>
-              <dt>Care instructions</dt>
-              <dd>{product.careInstructions}</dd>
-            </>
-          )}
-          <dt>Model</dt>
-          <dd>{product.model}</dd>
-          <dt>Serial number</dt>
-          <dd>{product.serialNumber}</dd>
-          <dt>Warranty status</dt>
-          <dd>{product.warrantyStatus}</dd>
-          <dt>Distributor</dt>
-          <dd>{product.distributor}</dd>
-        </dl>
       </div>
 
-      {/* Spans both columns, under the gallery and the details. key: a new product starts again from page 1. */}
+      {/* The long details, then the reviews, below the buying area (SCRUM-53). */}
+      <ProductDetailsSection product={product} />
+
+      {/* key: a new product starts the reviews again from page 1. */}
       <ReviewsSection key={product.id} productId={product.id} rating={product.rating} ratingCount={product.ratingCount ?? 0} />
     </article>
   )
