@@ -93,8 +93,10 @@ describe('ProductDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Increase quantity' }))
     await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
 
+    // The notification in the corner says what was added, and the button confirms it (SCRUM-55).
     expect(screen.getByRole('status')).toHaveTextContent('50ml / Clear × 2')
-    expect(screen.getByText('Cart (2)')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Added ✓' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cart (2)' })).toBeInTheDocument()
     const [line] = JSON.parse(localStorage.getItem('cart'))
     expect(line).toMatchObject({ variantId: 74, size: '50ml', color: 'Clear', quantity: 2, price: 100 })
   })

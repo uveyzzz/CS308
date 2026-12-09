@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { ADMIN_AREAS } from '../auth/adminAreas'
 import { useAuth } from '../auth/authContext'
-import { useCart } from '../cart/cartContext'
+import CartLink from './CartLink'
+import CartToast from './CartToast'
 import CategoryMenu from './CategoryMenu'
 import SearchBar from './SearchBar'
 
 export default function Layout() {
   const { user, loading, logout } = useAuth()
-  const { count } = useCart()
   const adminArea = ADMIN_AREAS.find(({ role }) => role === user?.role)
   // On narrow screens the links fold behind a Menu button (SCRUM-28). On wider screens
   // CSS always shows them and hides the button.
@@ -68,9 +68,7 @@ export default function Layout() {
             )}
           </div>
           {/* Outside the folding menu, so the cart stays in view on phones too. */}
-          <NavLink to="/cart" className="cart-link">
-            Cart ({count})
-          </NavLink>
+          <CartLink />
         </div>
         {/* Categories as a row of chips under the header; on phones the row scrolls sideways. */}
         <div className="category-bar">
@@ -83,6 +81,8 @@ export default function Layout() {
       </main>
 
       <footer className="app-footer">CS308 Online Store Project</footer>
+
+      <CartToast />
     </div>
   )
 }

@@ -404,7 +404,8 @@ textarea {
 
 .primary-button:active,
 .form-page button[type='submit']:active {
-  transform: scale(0.98);
+  /* A clear "pressed" look on every main button (SCRUM-55). */
+  transform: scale(0.96);
 }
 
 .primary-button:disabled,

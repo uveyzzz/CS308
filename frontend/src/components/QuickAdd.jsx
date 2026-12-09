@@ -11,6 +11,9 @@ import './quick-add.css'
  * in stock can be picked; if exactly one is in stock it is added straight away. Adds 1 item, the
  * same way the product page does.
  *
+ * After an add the picker closes; the cart's notification in the corner says what was added
+ * (SCRUM-55).
+ *
  * Shown only inside the store's CartProvider: a card rendered on its own (in a test, for example)
  * has no cart, so it shows no quick add.
  */
@@ -20,7 +23,6 @@ export default function QuickAdd({ product }) {
   // null until loaded, then the product with its variants.
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
-  const [added, setAdded] = useState(null)
 
   // Escape closes the picker.
   useEffect(() => {
@@ -31,16 +33,6 @@ export default function QuickAdd({ product }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
-
-  // The "Added" message closes the picker after a moment.
-  useEffect(() => {
-    if (!added) return undefined
-    const timer = setTimeout(() => {
-      setAdded(null)
-      setOpen(false)
-    }, 1500)
-    return () => clearTimeout(timer)
-  }, [added])
 
   if (!cart || product.stock <= 0) return null
 
@@ -60,13 +52,12 @@ export default function QuickAdd({ product }) {
       1,
       variant.stock,
     )
-    setAdded(`${variant.size} / ${variant.color}`)
+    setOpen(false)
   }
 
   async function openPicker() {
     setOpen(true)
     setError(null)
-    setAdded(null)
     try {
       // Loaded again on every open, so the stock shown is never stale.
       const full = await fetchProduct(product.slug)
@@ -81,13 +72,7 @@ export default function QuickAdd({ product }) {
   const inStock = detail ? detail.variants.filter((v) => v.stock > 0) : []
 
   let body
-  if (added) {
-    body = (
-      <p className="quick-add-message" role="status">
-        Added {added}
-      </p>
-    )
-  } else if (error) {
+  if (error) {
     body = (
       <p className="quick-add-message quick-add-error" role="alert">
         {error}

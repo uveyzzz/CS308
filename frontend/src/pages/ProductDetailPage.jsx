@@ -18,7 +18,8 @@ export default function ProductDetailPage() {
   const [color, setColor] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [imageIndex, setImageIndex] = useState(0)
-  const [added, setAdded] = useState(null)
+  // 'idle', 'busy' while a customer's cart is being saved, then 'done' for a moment (SCRUM-55).
+  const [addState, setAddState] = useState('idle')
 
   useEffect(() => {
     let cancelled = false
@@ -31,7 +32,7 @@ export default function ProductDetailPage() {
         setColor(first?.color ?? null)
         setQuantity(1)
         setImageIndex(0)
-        setAdded(null)
+        setAddState('idle')
         setState({ slug, status: 'ok', product, error: null })
       })
       .catch((error) => {
@@ -42,6 +43,13 @@ export default function ProductDetailPage() {
       cancelled = true
     }
   }, [slug])
+
+  // The "Added" look on the button goes back to normal after a moment.
+  useEffect(() => {
+    if (addState !== 'done') return undefined
+    const timer = setTimeout(() => setAddState('idle'), 1200)
+    return () => clearTimeout(timer)
+  }, [addState])
 
   if (state.slug !== slug) return <p aria-busy="true">Loading product…</p>
   if (state.status === 'notfound') {
@@ -67,26 +75,29 @@ export default function ProductDetailPage() {
   function choose(setter, value) {
     setter(value)
     setQuantity(1)
-    setAdded(null)
+    setAddState('idle')
   }
 
   function handleAdd() {
-    if (!variant || stock <= 0) return
-    addItem(
-      {
-        variantId: variant.id,
-        productId: product.id,
-        slug: product.slug,
-        name: product.name,
-        size: variant.size,
-        color: variant.color,
-        price: unitPrice,
-        image: product.images?.[0],
-      },
-      quantity,
-      stock,
-    )
-    setAdded(`${variant.size} / ${variant.color} × ${quantity}`)
+    if (!variant || stock <= 0 || addState === 'busy') return
+    setAddState('busy')
+    // The notification in the corner says what was added (SCRUM-55).
+    Promise.resolve(
+      addItem(
+        {
+          variantId: variant.id,
+          productId: product.id,
+          slug: product.slug,
+          name: product.name,
+          size: variant.size,
+          color: variant.color,
+          price: unitPrice,
+          image: product.images?.[0],
+        },
+        quantity,
+        stock,
+      ),
+    ).then((added) => setAddState(added === false ? 'idle' : 'done'))
   }
 
   return (
@@ -161,11 +172,16 @@ export default function ProductDetailPage() {
 
           <div className="buy-row">
             <QuantityInput value={quantity} max={stock} onChange={setQuantity} />
-            <button type="button" className="primary-button" disabled={stock <= 0} onClick={handleAdd}>
-              Add to cart
+            <button
+              type="button"
+              className={`primary-button${addState === 'busy' ? ' is-busy' : ''}${addState === 'done' ? ' is-done' : ''}`}
+              disabled={stock <= 0}
+              aria-busy={addState === 'busy'}
+              onClick={handleAdd}
+            >
+              {addState === 'busy' ? 'Adding…' : addState === 'done' ? 'Added ✓' : 'Add to cart'}
             </button>
           </div>
-          {added && <p role="status" className="added-message">Added to cart: {added}</p>}
         </div>
       </div>
 
