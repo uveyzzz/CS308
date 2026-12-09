@@ -116,7 +116,7 @@ describe('ProductDetailPage', () => {
     const plus = screen.getByRole('button', { name: 'Increase quantity' })
     await userEvent.click(plus)
     await userEvent.click(plus)
-    expect(screen.getByLabelText('Quantity')).toHaveTextContent('3')
+    expect(screen.getByLabelText('Quantity')).toHaveValue('3')
     expect(plus).toBeDisabled()
   })
 
@@ -125,7 +125,7 @@ describe('ProductDetailPage', () => {
     await screen.findByText('Stock: 8')
     await userEvent.click(screen.getByRole('button', { name: 'Increase quantity' }))
     await userEvent.click(screen.getByRole('button', { name: '50ml' }))
-    expect(screen.getByLabelText('Quantity')).toHaveTextContent('1')
+    expect(screen.getByLabelText('Quantity')).toHaveValue('1')
   })
 
   it('disables Add to cart when every variant is out of stock', async () => {
@@ -258,5 +258,29 @@ describe('ProductDetailPage layout (SCRUM-53)', () => {
     const details = await screen.findByRole('region', { name: 'Product details' })
     const reviews = screen.getByRole('heading', { name: 'Reviews' })
     expect(details.compareDocumentPosition(reviews) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+// SCRUM-51: the quantity on the product page can be typed.
+describe('ProductDetailPage typed quantity', () => {
+  it('adds a typed quantity to the cart, even when Add to cart is clicked right after typing', async () => {
+    open()
+    await screen.findByText('Stock: 8')
+    await userEvent.click(screen.getByLabelText('Quantity'))
+    await userEvent.keyboard('4')
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+
+    const [line] = JSON.parse(localStorage.getItem('cart'))
+    expect(line.quantity).toBe(4)
+  })
+
+  it('corrects a typed quantity above the stock to the stock', async () => {
+    open()
+    await screen.findByText('Stock: 8')
+    await userEvent.click(screen.getByRole('button', { name: '50ml' }))
+    await userEvent.click(screen.getByLabelText('Quantity'))
+    await userEvent.keyboard('50{Enter}')
+
+    expect(screen.getByLabelText('Quantity')).toHaveValue('3')
   })
 })
