@@ -173,6 +173,47 @@ describe('CheckoutPage', () => {
     expect(sentBody(fetchSpy, 'POST', '/api/orders').billingAddress).toBe('Kadıköy, Istanbul')
   })
 
+  // SCRUM-52: the profile's billing address is the default.
+  it('fills in a different billing address from the profile and sends it', async () => {
+    const fetchSpy = mockApi({ ...SUCCESS, 'GET /api/me': [200, { ...USER, billingAddress: 'Kadıköy, Istanbul' }] })
+    const user = userEvent.setup()
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    expect(screen.getByLabelText('Billing address is the same as shipping')).not.toBeChecked()
+    expect(screen.getByLabelText('Billing address')).toHaveValue('Kadıköy, Istanbul')
+    await fillCard(user)
+    await user.click(payButton())
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(sentBody(fetchSpy, 'POST', '/api/orders')).toMatchObject({
+      shippingAddress: 'Istanbul',
+      billingAddress: 'Kadıköy, Istanbul',
+    })
+    expect(requests(fetchSpy, 'PATCH', '/api/me')).toHaveLength(0)
+  })
+
+  it('keeps "same as shipping" when the profile billing address is the home address', async () => {
+    mockApi({ ...BASE, 'GET /api/me': [200, { ...USER, billingAddress: 'Istanbul' }] })
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    expect(screen.getByLabelText('Billing address is the same as shipping')).toBeChecked()
+  })
+
+  it('shows the tax ID on the invoice when the customer has one', async () => {
+    mockApi({ ...SUCCESS, 'GET /api/orders/42/invoice': [200, { ...INVOICE, customerTaxId: '12345678901' }] })
+    const user = userEvent.setup()
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    await fillCard(user)
+    await user.click(payButton())
+
+    const invoice = await screen.findByRole('article', { name: 'Invoice INV-2026-000042' })
+    expect(await within(invoice).findByText(/Tax ID: 12345678901/)).toBeInTheDocument()
+  })
+
   it('places the order, empties the cart and shows the invoice (acceptance criterion 1)', async () => {
     const fetchSpy = mockApi(SUCCESS)
     const user = userEvent.setup()
@@ -198,6 +239,7 @@ describe('CheckoutPage', () => {
     expect(within(invoice).getByText(/card ending 1111/)).toBeInTheDocument()
     expect(within(invoice).getByLabelText('Total paid')).toHaveTextContent('$159.30')
     expect(await within(invoice).findByText(/ada@example.com/)).toBeInTheDocument()
+    expect(within(invoice).queryByText(/Tax ID/)).not.toBeInTheDocument()
 
     expect(requests(fetchSpy, 'DELETE', '/api/cart')).toHaveLength(1)
     await vi.waitFor(() => expect(screen.getByRole('link', { name: /Cart \(0\)/ })).toBeInTheDocument())

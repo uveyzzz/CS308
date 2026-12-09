@@ -673,7 +673,8 @@ textarea {
     background 0.2s var(--ease);
 }
 
-.form-field input:hover {
+.form-field input:hover,
+.form-field select:hover {
   border-color: var(--line);
 }
 
@@ -686,7 +687,8 @@ textarea {
   outline: none;
 }
 
-.form-field input[aria-invalid='true'] {
+.form-field input[aria-invalid='true'],
+.form-field select[aria-invalid='true'] {
   border-color: var(--sale);
 }
 

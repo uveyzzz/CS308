@@ -48,6 +48,11 @@ app:
     # can forge a manager's token. Set JWT_SECRET in backend/.env.
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+  crypto:
+    # Encrypts customers' tax IDs (TaxIdConverter). No default, like the JWT secret: 32 random
+    # bytes in Base64 in backend/.env. Everyone on the shared database needs the same key, and
+    # losing it makes every stored tax ID unreadable.
+    tax-id-key: ${TAX_ID_KEY}
   mail:
     # Sender address of invoice emails.
     from: ${MAIL_FROM:CS308 Store <no-reply@store.test>}

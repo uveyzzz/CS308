@@ -20,8 +20,9 @@ const FORM_FIELDS = ['shippingAddress', 'billingAddress', 'cardNumber']
  * sends them to the login page first, and their guest cart is merged into their saved cart.
  *
  * 1. Order summary from the cart.
- * 2. Shipping address, filled in from the profile's home address; billing is "same as shipping"
- *    unless the customer unticks it.
+ * 2. Shipping address, filled in from the profile's home address. Billing is "same as shipping"
+ *    unless the profile has a different billing address (SCRUM-52): then it starts unticked and
+ *    filled in. A change here is only for this order; the profile stays as it is.
  * 3. Card form. Only the card number is sent; expiry and CVV are only checked here (validation
  *    rules in checkoutValidation.js) and are never stored anywhere.
  * 4. POST /api/orders. The Pay button is disabled while it runs, so an order is never sent twice.
@@ -33,15 +34,18 @@ const FORM_FIELDS = ['shippingAddress', 'billingAddress', 'cardNumber']
 export default function CheckoutPage() {
   const { user } = useAuth()
   const { items, count, subtotal, clearCart } = useCart()
-  const [values, setValues] = useState(() => ({
-    shippingAddress: user.homeAddress ?? '',
-    sameAsShipping: true,
-    billingAddress: '',
-    cardHolder: user.fullName ?? '',
-    cardNumber: '',
-    expiry: '',
-    cvv: '',
-  }))
+  const [values, setValues] = useState(() => {
+    const sameAsShipping = !user.billingAddress || user.billingAddress === user.homeAddress
+    return {
+      shippingAddress: user.homeAddress ?? '',
+      sameAsShipping,
+      billingAddress: sameAsShipping ? '' : user.billingAddress,
+      cardHolder: user.fullName ?? '',
+      cardNumber: '',
+      expiry: '',
+      cvv: '',
+    }
+  })
   const [fieldErrors, setFieldErrors] = useState({})
   const [failure, setFailure] = useState(null)
   const [submitting, setSubmitting] = useState(false)

@@ -20,6 +20,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.UnauthorizedException;
+import com.cs308.store.user.Gender;
 import com.cs308.store.user.Role;
 import com.cs308.store.user.User;
 import com.cs308.store.user.UserRepository;
@@ -44,7 +45,7 @@ class AuthServiceTest {
     }
 
     private static RegisterRequest registerRequest(String email) {
-        return new RegisterRequest("Ada Lovelace", email, PASSWORD, "Istanbul");
+        return new RegisterRequest("Ada Lovelace", email, PASSWORD, "Istanbul", null);
     }
 
     private User storedUser() {
@@ -112,6 +113,35 @@ class AuthServiceTest {
 
         assertThat(jwtService.readClaims(response.token())).contains(new TokenClaims(5L, Role.CUSTOMER));
         assertThat(response.user().email()).isEqualTo("ada@example.com");
+    }
+
+    @Test
+    void genderCanBeGivenAtSignUp() {
+        authService.register(new RegisterRequest("Ada Lovelace", "ada@example.com", PASSWORD, "Istanbul", "FEMALE"));
+
+        assertThat(savedUser().getGender()).isEqualTo(Gender.FEMALE);
+    }
+
+    @Test
+    void genderIsOptionalAtSignUp() {
+        authService.register(new RegisterRequest("Ada Lovelace", "ada@example.com", PASSWORD, "Istanbul", ""));
+
+        assertThat(savedUser().getGender()).isNull();
+    }
+
+    // SCRUM-52: after a profile email change, the next login uses the new address and the same password.
+    @Test
+    void afterAnEmailChangeTheNewAddressLogsInAndTheOldOneDoesNot() {
+        User user = storedUser();
+        user.setEmail("ada.new@example.com");
+        given(users.findByEmail("ada.new@example.com")).willReturn(Optional.of(user));
+        given(users.findByEmail("ada@example.com")).willReturn(Optional.empty());
+
+        AuthResponse response = authService.login(new LoginRequest("Ada.New@example.com", PASSWORD));
+
+        assertThat(jwtService.readClaims(response.token())).contains(new TokenClaims(5L, Role.CUSTOMER));
+        assertThatThrownBy(() -> authService.login(new LoginRequest("ada@example.com", PASSWORD)))
+                .isInstanceOf(UnauthorizedException.class);
     }
 
     @Test

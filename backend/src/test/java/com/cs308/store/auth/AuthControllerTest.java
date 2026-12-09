@@ -42,7 +42,7 @@ class AuthControllerTest {
 
     private static AuthResponse response() {
         return new AuthResponse("a-token",
-                new UserResponse(1L, "Ada Lovelace", "ada@example.com", Role.CUSTOMER, null));
+                new UserResponse(1L, "Ada Lovelace", "ada@example.com", Role.CUSTOMER, null, null, null, null, null));
     }
 
     @Test
@@ -71,6 +71,15 @@ class AuthControllerTest {
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.email").exists());
+    }
+
+    @Test
+    void anUnknownGenderAtSignUpReturns400() throws Exception {
+        postJson("/api/auth/register", """
+                {"fullName": "Ada", "email": "ada@example.com", "password": "long-enough", "gender": "female"}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.gender").exists());
     }
 
     @Test

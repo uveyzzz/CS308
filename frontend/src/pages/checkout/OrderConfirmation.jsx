@@ -86,6 +86,12 @@ export default function OrderConfirmation({ order }) {
                 <br />
                 {invoice.customerEmail}
                 <br />
+                {invoice.customerTaxId && (
+                  <>
+                    Tax ID: {invoice.customerTaxId}
+                    <br />
+                  </>
+                )}
                 {invoice.billingAddress}
               </dd>
             </div>
