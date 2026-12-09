@@ -544,9 +544,16 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
-.home-band .product-card .product-price strong {
+.home-band .product-card .product-price strong,
+.home-band .product-card .quick-add-pill {
   border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
+}
+
+.home-band .product-card .quick-add-pill:hover:not(:disabled) {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ink);
 }
 
 .home-band .product-price s {

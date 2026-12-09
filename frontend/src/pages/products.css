@@ -126,25 +126,58 @@ a.product-card:hover {
   flex-direction: row-reverse;
 }
 
-.product-card .product-price strong {
+..product-card .product-price strong,
+.product-card .quick-add-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
+  background: transparent;
   color: var(--ink);
+  font-family: inherit;
   font-size: 0.9rem;
   font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    transform 0.15s var(--ease);
 }
 
-.product-card .product-price:has(s) strong {
+.product-card .quick-add-pill:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  transform: scale(1.04);
+}
+
+.product-card .quick-add-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.product-card .quick-add-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.product-card .product-price:has(s) strong,
+.product-card .product-price:has(s) .quick-add-pill {
   border-color: var(--red);
   background: var(--red);
   color: var(--surface);
 }
 
-.product-card .product-price strong::before {
+.product-card .product-price:has(s) .quick-add-pill:hover:not(:disabled) {
+  filter: brightness(1.1);
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.product-card .product-price strong::before,
+.product-card .quick-add-pill::before {
   content: '';
   width: 14px;
   height: 14px;
@@ -549,5 +582,46 @@ a.product-card:hover {
 
   .product-price:has(s) s {
     display: none;
+  }
+}
+
+.cart-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 14px 32px rgba(20, 20, 22, 0.28);
+  font-size: 0.9rem;
+  font-weight: 650;
+  animation: toast-pop 0.35s var(--ease) both;
+}
+
+.cart-toast-check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ok, #16a34a);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+@keyframes toast-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
