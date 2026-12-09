@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchProduct } from '../api/products'
 import { useCart } from '../cart/cartContext'
 import ProductDetailsSection from '../components/ProductDetailsSection'
+import QuantityInput from '../components/QuantityInput'
 import ReviewsSection from '../components/ReviewsSection'
 import { formatPrice } from '../utils/money'
 import './products.css'
@@ -159,15 +160,7 @@ export default function ProductDetailPage() {
           </p>
 
           <div className="buy-row">
-            <div className="quantity">
-              <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}>
-                −
-              </button>
-              <span aria-label="Quantity">{quantity}</span>
-              <button type="button" aria-label="Increase quantity" disabled={quantity >= stock} onClick={() => setQuantity(quantity + 1)}>
-                +
-              </button>
-            </div>
+            <QuantityInput value={quantity} max={stock} onChange={setQuantity} />
             <button type="button" className="primary-button" disabled={stock <= 0} onClick={handleAdd}>
               Add to cart
             </button>
