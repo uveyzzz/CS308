@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   cardDigits,
+  describeFieldErrors,
+  formatCardInput,
   formatCardNumber,
+  formatCvvInput,
+  formatExpiryInput,
   isExpired,
   orderRequest,
   parseExpiry,
@@ -146,3 +150,82 @@ describe('orderRequest', () => {
     expect(body).not.toContain('Ada Lovelace')
   })
 })
+
+// SCRUM-50: the card fields are formatted while the customer types.
+describe('formatExpiryInput', () => {
+  it.each([
+    ['1228', '', '12/28'],
+    ['1', '', '1'],
+    ['12', '1', '12/'],
+    ['12/2', '12/', '12/2'],
+    ['12/282', '12/28', '12/28'],
+    ['5', '', '05/'],
+    ['13', '1', '01/3'],
+    ['00', '0', '0'],
+    ['1/', '1', '01/'],
+    ['1/28', '', '01/28'],
+    ['12a/2b8', '', '12/28'],
+  ])('typing %j (before: %j) shows %j', (raw, previous, shown) => {
+    expect(formatExpiryInput(raw, previous)).toBe(shown)
+  })
+
+  it('reads a pasted or autofilled four-digit year', () => {
+    expect(formatExpiryInput('12/2028')).toBe('12/28')
+    expect(formatExpiryInput('12 / 2028')).toBe('12/28')
+    expect(formatExpiryInput('122028')).toBe('12/28')
+  })
+
+  it('lets backspace delete the "/" instead of adding it back', () => {
+    expect(formatExpiryInput('12', '12/')).toBe('12')
+    expect(formatExpiryInput('1', '12')).toBe('1')
+    expect(formatExpiryInput('12/', '12/2')).toBe('12/')
+  })
+
+  it('always produces something validateCheckout reads', () => {
+    expect(validateCheckout({ ...VALID, expiry: formatExpiryInput('1228') }, TODAY)).toEqual({})
+    expect(validateCheckout({ ...VALID, expiry: formatExpiryInput('12/2028') }, TODAY)).toEqual({})
+  })
+})
+
+describe('formatCardInput', () => {
+  it('groups the digits in fours while typing and keeps the caret at the end', () => {
+    expect(formatCardInput('41111')).toEqual({ value: '4111 1', caret: 6 })
+    expect(formatCardInput('4111111111111111')).toEqual({ value: '4111 1111 1111 1111', caret: 19 })
+  })
+
+  it('drops everything that is not a digit and stops at 19 digits', () => {
+    expect(formatCardInput('4111-1111 abc').value).toBe('4111 1111')
+    expect(formatCardInput('4'.repeat(25)).value).toBe('4444 4444 4444 4444 444')
+  })
+
+  it('keeps the caret after the same digit when typing in the middle', () => {
+    // "4111 |111" + "9" typed at the caret
+    expect(formatCardInput('4111 9111', 6, '4111 111')).toEqual({ value: '4111 9111', caret: 6 })
+    // "411|1 111" + "9" moves the last digit into the next group
+    expect(formatCardInput('41191 111', 4, '4111 111')).toEqual({ value: '4119 1111', caret: 4 })
+  })
+
+  it('deletes the digit before a space when backspace hits the space', () => {
+    expect(formatCardInput('41111111', 4, '4111 1111')).toEqual({ value: '4111 111', caret: 3 })
+  })
+})
+
+describe('formatCvvInput', () => {
+  it('keeps only up to four digits', () => {
+    expect(formatCvvInput('12a')).toBe('12')
+    expect(formatCvvInput('12345')).toBe('1234')
+    expect(formatCvvInput(' 123 ')).toBe('123')
+  })
+})
+
+// SCRUM-49: the message next to the Pay button.
+describe('describeFieldErrors', () => {
+  it('names the fields in the order the form shows them', () => {
+    expect(describeFieldErrors({ cvv: 'x', shippingAddress: 'x', expiry: 'x' })).toBe(
+      'Check the highlighted fields: Shipping address, Expiry date and CVV.',
+    )
+    expect(describeFieldErrors({ cardNumber: 'x' })).toBe('Check the highlighted field: Card number.')
+    expect(describeFieldErrors({})).toBeNull()
+  })
+})
+
