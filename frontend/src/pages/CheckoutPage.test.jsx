@@ -331,3 +331,115 @@ describe('CheckoutPage', () => {
     })
   })
 })
+
+// SCRUM-49 and SCRUM-50 (pre-demo check): the card fields and what happens when Pay is clicked.
+describe('CheckoutPage card fields and Pay feedback', () => {
+  beforeEach(() => setToken('abc'))
+
+  async function openCheckout(routes = BASE) {
+    const fetchSpy = mockApi(routes)
+    const user = userEvent.setup()
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+    return { fetchSpy, user }
+  }
+
+  it('adds the "/" to the expiry date and lets backspace remove it', async () => {
+    const { user } = await openCheckout()
+    const expiry = screen.getByLabelText('Expiry date (MM/YY)')
+
+    await user.type(expiry, '1228')
+    expect(expiry).toHaveValue('12/28')
+
+    await user.type(expiry, '{Backspace}{Backspace}{Backspace}')
+    expect(expiry).toHaveValue('12')
+    await user.type(expiry, '{Backspace}')
+    expect(expiry).toHaveValue('1')
+  })
+
+  it('reads a pasted four-digit year', async () => {
+    const { user } = await openCheckout()
+    const expiry = screen.getByLabelText('Expiry date (MM/YY)')
+
+    await user.click(expiry)
+    await user.paste('12/2030')
+
+    expect(expiry).toHaveValue('12/30')
+  })
+
+  it('takes only digits in the CVV, at most four', async () => {
+    const { user } = await openCheckout()
+    const cvv = screen.getByLabelText('CVV')
+
+    await user.type(cvv, '1a2b3')
+    expect(cvv).toHaveValue('123')
+    await user.type(cvv, '45')
+    expect(cvv).toHaveValue('1234')
+  })
+
+  it('groups the card number in fours while typing', async () => {
+    const { user } = await openCheckout()
+    const card = screen.getByLabelText('Card number')
+
+    await user.type(card, '4111111111111111')
+
+    expect(card).toHaveValue('4111 1111 1111 1111')
+  })
+
+  it('places the order when the expiry date is typed without the "/"', async () => {
+    const { fetchSpy, user } = await openCheckout(SUCCESS)
+
+    await fillCard(user, { expiry: '1230' })
+    await user.click(payButton())
+
+    expect(await screen.findByRole('heading', { name: 'Thank you, your order is placed' })).toBeInTheDocument()
+    expect(requests(fetchSpy, 'POST', '/api/orders')).toHaveLength(1)
+  })
+
+  it('says next to Pay what to fix and moves to the first marked field', async () => {
+    const { fetchSpy, user } = await openCheckout()
+
+    await user.clear(screen.getByLabelText('Shipping address'))
+    await user.type(screen.getByLabelText('Card number'), '4111 1111 1111 1111')
+    await user.type(screen.getByLabelText('Expiry date (MM/YY)'), '1230')
+    await user.click(payButton())
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the highlighted fields: Shipping address and CVV.')
+    await vi.waitFor(() => expect(screen.getByLabelText('Shipping address')).toHaveFocus())
+    expect(requests(fetchSpy, 'POST', '/api/orders')).toHaveLength(0)
+  })
+
+  it('says so when the server cannot be reached, and keeps the cart', async () => {
+    const fetchSpy = mockApi(BASE)
+    const realFetch = fetchSpy.getMockImplementation()
+    fetchSpy.mockImplementation((path, options) =>
+      path === '/api/orders' && options.method === 'POST'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : realFetch(path, options),
+    )
+    const user = userEvent.setup()
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    await fillCard(user)
+    await user.click(payButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server, so no order was placed.')
+    expect(requests(fetchSpy, 'DELETE', '/api/cart')).toHaveLength(0)
+    expect(payButton()).toBeEnabled()
+  })
+
+  it('shows the confirmation even when the backend sends nanoseconds in the date', async () => {
+    const { user } = await openCheckout({
+      ...SUCCESS,
+      'POST /api/orders': [201, { ...ORDER, createdAt: '2026-12-09T12:00:00.123456789Z' }],
+      'GET /api/orders/42/invoice': [200, { ...INVOICE, issuedAt: '2026-12-09T12:00:00.123456789Z' }],
+    })
+
+    await fillCard(user)
+    await user.click(payButton())
+
+    expect(await screen.findByRole('heading', { name: 'Thank you, your order is placed' })).toBeInTheDocument()
+    expect(await screen.findByText(/Issued 9 Dec 2026/)).toBeInTheDocument()
+  })
+})
