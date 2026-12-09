@@ -39,6 +39,9 @@ class OrderServiceTest {
     private static final long USER = 7L;
     private static final long TEE = 10L;
     private static final long HOODIE = 11L;
+    private static final long TEE_L = 12L;
+    private static final long TEE_PRODUCT = 1L;
+    private static final long HOODIE_PRODUCT = 2L;
     private static final String CARD = "4111111111111111";
 
     private OrderRepository orders;
@@ -71,10 +74,11 @@ class OrderServiceTest {
     }
 
     /** A variant as the database query returns it. */
-    private static OrderableVariant variant(long id, String name, String size, String color, String price,
-            String cost, boolean active) {
+    private static OrderableVariant variant(long id, long productId, String name, String size, String color,
+            String price, String cost, boolean active) {
         return new OrderableVariant() {
             public Long getVariantId() { return id; }
+            public Long getProductId() { return productId; }
             public String getProductName() { return name; }
             public String getSize() { return size; }
             public String getColor() { return color; }
@@ -85,8 +89,9 @@ class OrderServiceTest {
         };
     }
 
-    private static final OrderableVariant TEE_M_BLACK = variant(TEE, "Basic Tee", "M", "Black", "79.90", "40.00", true);
-    private static final OrderableVariant HOODIE_L_GREY = variant(HOODIE, "Hoodie", "L", "Grey", "120.00", "60.00", true);
+    private static final OrderableVariant TEE_M_BLACK = variant(TEE, TEE_PRODUCT, "Basic Tee", "M", "Black", "79.90", "40.00", true);
+    private static final OrderableVariant TEE_L_BLACK = variant(TEE_L, TEE_PRODUCT, "Basic Tee", "L", "Black", "79.90", "40.00", true);
+    private static final OrderableVariant HOODIE_L_GREY = variant(HOODIE, HOODIE_PRODUCT, "Hoodie", "L", "Grey", "120.00", "60.00", true);
 
     private static PlaceOrderRequest request(OrderLineRequest... lines) {
         return new PlaceOrderRequest(List.of(lines), "Tuzla, Istanbul", "Tuzla, Istanbul", CARD);
@@ -202,7 +207,7 @@ class OrderServiceTest {
     @Test
     void deactivatedProductCannotBeOrdered() {
         given(variants.findOrderable(any()))
-                .willReturn(List.of(variant(TEE, "Basic Tee", "M", "Black", "79.90", "40.00", false)));
+                .willReturn(List.of(variant(TEE, TEE_PRODUCT, "Basic Tee", "M", "Black", "79.90", "40.00", false)));
 
         assertThatThrownBy(() -> service.place(USER, request(new OrderLineRequest(TEE, 1))))
                 .isInstanceOf(NotFoundException.class);
@@ -289,5 +294,59 @@ class OrderServiceTest {
         service.place(USER, request(new OrderLineRequest(TEE, 1)));
 
         verify(events).publishEvent(new InvoiceIssuedEvent(USER, 42L));
+    }
+
+    @Test
+    void eachSaleIsAddedToTheProductsSalesCount() {
+        inStock(TEE_M_BLACK, HOODIE_L_GREY);
+
+        service.place(USER, request(new OrderLineRequest(TEE, 2), new OrderLineRequest(HOODIE, 1)));
+
+        verify(variants).increaseSalesCount(TEE_PRODUCT, 2);
+        verify(variants).increaseSalesCount(HOODIE_PRODUCT, 1);
+    }
+
+    @Test
+    void twoSizesOfOneProductCountAsOneUpdateForThatProduct() {
+        inStock(TEE_M_BLACK, TEE_L_BLACK);
+
+        service.place(USER, request(new OrderLineRequest(TEE, 2), new OrderLineRequest(TEE_L, 1)));
+
+        verify(variants).increaseSalesCount(TEE_PRODUCT, 3);
+        verify(variants, never()).increaseSalesCount(TEE_PRODUCT, 2);
+    }
+
+    @Test
+    void salesAreCountedInProductOrderAndOnlyAfterThePaymentIsApproved() {
+        inStock(TEE_M_BLACK, HOODIE_L_GREY);
+
+        service.place(USER, request(new OrderLineRequest(HOODIE, 1), new OrderLineRequest(TEE, 1)));
+
+        InOrder order = inOrder(paymentGateway, variants);
+        order.verify(paymentGateway).charge(any(), anyString());
+        order.verify(variants).increaseSalesCount(TEE_PRODUCT, 1);
+        order.verify(variants).increaseSalesCount(HOODIE_PRODUCT, 1);
+    }
+
+    @Test
+    void declinedPaymentDoesNotCountAsASale() {
+        inStock(TEE_M_BLACK);
+        given(paymentGateway.charge(any(), eq(CARD))).willThrow(new PaymentDeclinedException("Insufficient funds"));
+
+        assertThatThrownBy(() -> service.place(USER, request(new OrderLineRequest(TEE, 1))))
+                .isInstanceOf(PaymentDeclinedException.class);
+
+        verify(variants, never()).increaseSalesCount(anyLong(), anyInt());
+    }
+
+    @Test
+    void outOfStockDoesNotCountAsASale() {
+        given(variants.findOrderable(any())).willReturn(List.of(TEE_M_BLACK));
+        given(variants.decreaseStock(TEE, 5)).willReturn(0);
+
+        assertThatThrownBy(() -> service.place(USER, request(new OrderLineRequest(TEE, 5))))
+                .isInstanceOf(ConflictException.class);
+
+        verify(variants, never()).increaseSalesCount(anyLong(), anyInt());
     }
 }
