@@ -213,3 +213,50 @@ describe('ProductDetailPage reviews (SCRUM-41)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the reviews: Boom')
   })
 })
+
+describe('ProductDetailPage layout (SCRUM-53)', () => {
+  const CLOTHING = { ...PRODUCT, material: '100% cotton', fit: 'Regular', careInstructions: 'Machine wash at 30°C' }
+
+  it('keeps only the buying part next to the images', async () => {
+    open(CLOTHING)
+    const buying = (await screen.findByRole('heading', { name: 'Oud & Amber' })).closest('.product-info')
+
+    expect(within(buying).getByText('$100.00')).toBeInTheDocument()
+    expect(within(buying).getByRole('group', { name: 'Size' })).toBeInTheDocument()
+    expect(within(buying).getByRole('group', { name: 'Color' })).toBeInTheDocument()
+    expect(within(buying).getByLabelText('Quantity')).toBeInTheDocument()
+    expect(within(buying).getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
+    expect(within(buying).queryByText('Warm and woody.')).not.toBeInTheDocument()
+    expect(within(buying).queryByText('NM-007')).not.toBeInTheDocument()
+    expect(within(buying).queryByText('100% cotton')).not.toBeInTheDocument()
+  })
+
+  it('groups the long details under Product details, all visible', async () => {
+    open(CLOTHING)
+    const details = await screen.findByRole('region', { name: 'Product details' })
+
+    expect(within(details).getByRole('heading', { name: 'About' })).toBeInTheDocument()
+    expect(within(details).getByText('Warm and woody.')).toBeVisible()
+    expect(within(details).getByRole('heading', { name: 'Fabric & care' })).toBeInTheDocument()
+    expect(within(details).getByText('100% cotton')).toBeVisible()
+    expect(within(details).getByText('Machine wash at 30°C')).toBeVisible()
+    expect(within(details).getByRole('heading', { name: 'Product info' })).toBeInTheDocument()
+    expect(within(details).getByText('NM-007')).toBeVisible()
+    expect(within(details).getByText('SN-12345')).toBeVisible()
+    expect(within(details).getByText('2 years')).toBeVisible()
+    expect(within(details).getByText('Perfumerie Ltd')).toBeVisible()
+  })
+
+  it('leaves out Fabric & care when the product has none of those details', async () => {
+    open()
+    await screen.findByRole('region', { name: 'Product details' })
+    expect(screen.queryByRole('heading', { name: 'Fabric & care' })).not.toBeInTheDocument()
+  })
+
+  it('shows the product details above the reviews', async () => {
+    open()
+    const details = await screen.findByRole('region', { name: 'Product details' })
+    const reviews = screen.getByRole('heading', { name: 'Reviews' })
+    expect(details.compareDocumentPosition(reviews) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
