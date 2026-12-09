@@ -11,6 +11,8 @@ public interface OrderableVariant {
 
     Long getVariantId();
 
+    Long getProductId();
+
     String getProductName();
 
     String getSize();
