@@ -483,20 +483,6 @@ a.product-card:hover {
   cursor: not-allowed;
 }
 
-.added-message {
-  margin: 12px 0 0;
-  color: var(--ok);
-  font-weight: 650;
-  animation: added 0.35s var(--ease);
-}
-
-@keyframes added {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
 .product-specs {
   display: grid;
   grid-template-columns: max-content 1fr;

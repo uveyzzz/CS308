@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { addCartItem, clearSavedCart, fetchCart, mergeCart, removeCartItem, setCartQuantity } from '../api/cart'
 import { AuthContext } from '../auth/authContext'
 import { CartContext } from './cartContext'
@@ -36,6 +36,12 @@ export default function CartProvider({ children }) {
   // The merge or load for the current customer. Kept across renders so React's development
   // double render cannot merge the same guest cart twice.
   const syncRef = useRef(null)
+  // The last add, shown by the header as a small notification (SCRUM-55). The id tells two
+  // adds of the same item apart, so each one shows again.
+  const [notice, setNotice] = useState(null)
+  const noticeId = useRef(0)
+  // Stable, so the notification's timer does not restart on every cart change.
+  const dismissNotice = useCallback(() => setNotice(null), [])
 
   useEffect(() => {
     if (!isCustomer) localStorage.setItem(CART_KEY, JSON.stringify(guestItems))
@@ -95,14 +101,49 @@ export default function CartProvider({ children }) {
   // does not flash empty right after login.
   const items = isCustomer && saved.customerId === customerId ? saved.lines : guestItems
 
+  function notify(item, added, stock, tone = 'ok', message = null) {
+    noticeId.current += 1
+    setNotice({ id: noticeId.current, item, added, stock, tone, message })
+  }
+
+  /**
+   * Adds a variant and reports what happened. Resolves once the cart is updated, so a button can
+   * show "Adding…" while a customer's cart is being saved: true if anything was added.
+   */
+  function addItem(item, quantity, stock) {
+    const inCart = (lines) => lines.find((line) => line.variantId === item.variantId)?.quantity ?? 0
+    if (!isCustomer) {
+      // The cart never holds more than the stock, so fewer (or none) may be added.
+      const before = inCart(guestItems)
+      const added = inCart(addLine(guestItems, item, quantity, stock)) - before
+      setGuestItems((current) => addLine(current, item, quantity, stock))
+      notify(item, added, stock, added > 0 ? 'ok' : 'warn')
+      return Promise.resolve(added > 0)
+    }
+    const before = inCart(items)
+    return addCartItem(item.variantId, quantity)
+      .then((lines) => {
+        setSaved({ customerId, lines })
+        const added = inCart(lines) - before
+        notify(item, added, stock, added > 0 ? 'ok' : 'warn')
+        return added > 0
+      })
+      .catch((error) => {
+        notify(item, 0, stock, 'error', error?.message || 'Could not add to the cart. Try again.')
+        return fetchCart()
+          .then((lines) => setSaved({ customerId, lines }))
+          .catch(() => {})
+          .then(() => false)
+      })
+  }
+
   const value = {
     items,
     count: countItems(items),
     subtotal: subtotal(items),
-    addItem: (item, quantity, stock) =>
-      isCustomer
-        ? saveChange(addCartItem(item.variantId, quantity))
-        : setGuestItems((current) => addLine(current, item, quantity, stock)),
+    addItem,
+    notice,
+    dismissNotice,
     updateQuantity: (variantId, quantity) => {
       if (!isCustomer) return setGuestItems((current) => setLineQuantity(current, variantId, quantity))
       const whole = Math.floor(quantity)

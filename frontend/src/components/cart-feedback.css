@@ -1,0 +1,165 @@
+/* Feedback when something is added to the cart (SCRUM-55). Uses the tokens from index.css. */
+
+/* ---------- Badge on the header cart button ---------- */
+
+.cart-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cart-count-jump {
+  animation: cart-count-jump 0.45s var(--ease);
+}
+
+@keyframes cart-count-jump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.45);
+    background: var(--red);
+    color: var(--surface);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Notification in the corner ---------- */
+
+.cart-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 12px 14px 12px 12px;
+  border-left: 4px solid var(--ok);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+  animation: cart-toast-in 0.3s var(--ease);
+}
+
+.cart-toast-warn {
+  border-left-color: #f5a524;
+}
+
+.cart-toast-error {
+  border-left-color: var(--error);
+}
+
+@keyframes cart-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+.cart-toast-image {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-control);
+  background: var(--image);
+  object-fit: cover;
+}
+
+.cart-toast-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cart-toast-text strong {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cart-toast-ok .cart-toast-text strong {
+  color: var(--ok);
+}
+
+.cart-toast-error .cart-toast-text strong {
+  color: var(--error);
+}
+
+.cart-toast-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-toast-detail {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cart-toast-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.cart-toast-link {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.cart-toast-close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* On phones the notification spans the bottom of the screen. */
+@media (max-width: 640px) {
+  .cart-toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+/* ---------- Add to cart button states ---------- */
+
+.primary-button.is-busy {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.primary-button.is-done {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-count-jump,
+  .cart-toast {
+    animation: none;
+  }
+}
