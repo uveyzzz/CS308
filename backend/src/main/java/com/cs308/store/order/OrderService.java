@@ -56,6 +56,7 @@ public class OrderService {
      *    The fixed order means two orders that share variants lock rows in the same order and
      *    cannot deadlock. 0 rows updated means not enough stock: the whole order fails.
      * 4. Charge the card only after the stock is reserved, so a stock failure never charges.
+     *    Once the payment is approved, add the quantities to each product's sales count (SCRUM-47).
      *    If the bank declines (PaymentDeclinedException, 402), the stock changes are rolled back too.
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
      * 6. Create its invoice (requirement 4, SCRUM-36), with a copy of the customer's tax ID.
@@ -87,6 +88,15 @@ public class OrderService {
         }
 
         String paymentRef = paymentGateway.charge(total, request.cardNumber());
+
+        // Count the sale for the "Popular" sort. Only after the payment is approved, and in
+        // ascending product id order, so two orders that share products lock them in the same
+        // order and cannot deadlock (the same idea as the stock decrease above).
+        SortedMap<Long, Integer> soldPerProduct = new TreeMap<>();
+        for (Map.Entry<Long, Integer> line : quantities.entrySet()) {
+            soldPerProduct.merge(byId.get(line.getKey()).getProductId(), line.getValue(), Integer::sum);
+        }
+        soldPerProduct.forEach(variants::increaseSalesCount);
 
         Order order = orders.save(new Order(userId, total, request.shippingAddress().trim(),
                 request.billingAddress().trim(), request.cardLast4(), paymentRef));
