@@ -3,8 +3,9 @@ import { Link, Navigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import FormField from '../components/FormField'
+import GenderField from '../components/GenderField'
 
-const EMPTY_FORM = { fullName: '', email: '', password: '', homeAddress: '' }
+const EMPTY_FORM = { fullName: '', email: '', password: '', homeAddress: '', gender: '' }
 
 export default function RegisterPage() {
   const { user, register } = useAuth()
@@ -27,7 +28,11 @@ export default function RegisterPage() {
     setFieldErrors({})
     setSubmitting(true)
     try {
-      await register({ ...form, homeAddress: form.homeAddress.trim() || undefined })
+      await register({
+        ...form,
+        homeAddress: form.homeAddress.trim() || undefined,
+        gender: form.gender || undefined,
+      })
     } catch (err) {
       setError(err.message)
       if (err instanceof ApiError) setFieldErrors(err.fieldErrors)
@@ -51,6 +56,7 @@ export default function RegisterPage() {
           error={fieldErrors.password ?? fieldErrors.passwordShortEnough}
         />
         <FormField label="Home address (optional)" autoComplete="street-address" {...fieldProps('homeAddress')} />
+        <GenderField label="Gender (optional)" {...fieldProps('gender')} />
         {error && (
           <p className="form-error" role="alert">
             {error}
