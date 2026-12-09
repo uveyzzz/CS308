@@ -1,8 +1,13 @@
 package com.cs308.store.user;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
+
+import com.cs308.store.common.TaxIdConverter;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -39,6 +44,22 @@ public class User {
     @Column
     private String homeAddress;
 
+    /** The default billing address for checkout (SCRUM-52). The order keeps its own copy. */
+    @Column
+    private String billingAddress;
+
+    /** Stored encrypted (TaxIdConverter); this field always holds the plain value. Null when not given. */
+    @Convert(converter = TaxIdConverter.class)
+    @Column(name = "tax_id")
+    private String taxId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Gender gender;
+
+    @Column
+    private LocalDate birthDate;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -55,12 +76,41 @@ public class User {
         this.createdAt = Instant.now();
     }
 
+    /**
+     * Emails are stored trimmed and in lower case, so "Ada@X.com" and "ada@x.com" are one account.
+     * Locale.ROOT matters: under a Turkish locale "INFO" would become "ınfo".
+     */
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public void setFullName(String fullName) {
         this.fullName = fullName;
     }
 
+    /** Pass a normalized address (normalizeEmail). Uniqueness is checked by the database. */
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
     public void setHomeAddress(String homeAddress) {
         this.homeAddress = homeAddress;
+    }
+
+    public void setBillingAddress(String billingAddress) {
+        this.billingAddress = billingAddress;
+    }
+
+    public void setTaxId(String taxId) {
+        this.taxId = taxId;
+    }
+
+    public void setGender(Gender gender) {
+        this.gender = gender;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
     }
 
     public Long getId() {
@@ -85,6 +135,22 @@ public class User {
 
     public String getHomeAddress() {
         return homeAddress;
+    }
+
+    public String getBillingAddress() {
+        return billingAddress;
+    }
+
+    public String getTaxId() {
+        return taxId;
+    }
+
+    public Gender getGender() {
+        return gender;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
     }
 
     public Instant getCreatedAt() {

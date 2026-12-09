@@ -14,7 +14,7 @@ import com.lowagie.text.pdf.parser.PdfTextExtractor;
 class InvoicePdfRendererTest {
 
     private static final InvoiceResponse INVOICE = new InvoiceResponse(1L, "INV-2026-000042",
-            Instant.parse("2026-12-04T13:05:00Z"), 42L, "Ali Veli", "ali@test.com", "Kadikoy, Istanbul",
+            Instant.parse("2026-12-04T13:05:00Z"), 42L, "Ali Veli", "ali@test.com", "12345678901", "Kadikoy, Istanbul",
             "Tuzla, Istanbul", "1111",
             List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"), new BigDecimal("159.80")),
                     new InvoiceResponse.Line("Hoodie", "L / Grey", 1, new BigDecimal("120.00"), new BigDecimal("120.00"))),
@@ -57,6 +57,25 @@ class InvoicePdfRendererTest {
         String text = text(renderer.render(INVOICE));
 
         assertThat(text).contains("ending in 1111");
+    }
+
+    @Test
+    void pdfShowsTheCustomersTaxId() throws Exception {
+        String text = text(renderer.render(INVOICE));
+
+        assertThat(text).contains("Tax ID: 12345678901");
+    }
+
+    @Test
+    void withoutATaxIdThePdfHasNoTaxIdLine() throws Exception {
+        InvoiceResponse withoutTaxId = new InvoiceResponse(INVOICE.invoiceId(), INVOICE.invoiceNumber(),
+                INVOICE.issuedAt(), INVOICE.orderId(), INVOICE.customerName(), INVOICE.customerEmail(), null,
+                INVOICE.billingAddress(), INVOICE.shippingAddress(), INVOICE.cardLast4(), INVOICE.lines(),
+                INVOICE.totalAmount());
+
+        String text = text(renderer.render(withoutTaxId));
+
+        assertThat(text).doesNotContain("Tax ID").contains("Ali Veli");
     }
 
     @Test
