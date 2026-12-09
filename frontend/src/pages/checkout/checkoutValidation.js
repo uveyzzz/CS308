@@ -90,3 +90,112 @@ export function orderRequest(values, items) {
     cardNumber: cardDigits(values.cardNumber),
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Formatting while typing (SCRUM-50). Every keystroke, paste and browser autofill goes through
+// these, so the fields can only hold what the checks above accept. They are pure functions:
+// the page passes in what the input holds now (and what it held before, to tell typing from
+// deleting) and puts the result back.
+
+export const CARD_MAX_DIGITS = 19
+export const CVV_MAX_DIGITS = 4
+
+function onlyDigits(text) {
+  return text.replace(/\D/g, '')
+}
+
+/** Where the caret goes in `formatted` so that it sits after `digitsBefore` digits. */
+function caretAfterDigits(formatted, digitsBefore) {
+  if (digitsBefore <= 0) return 0
+  let seen = 0
+  for (let i = 0; i < formatted.length; i += 1) {
+    if (/\d/.test(formatted[i])) seen += 1
+    if (seen === digitsBefore) return i + 1
+  }
+  return formatted.length
+}
+
+/**
+ * Card number while typing: digits only, at most 19, grouped in fours.
+ * Returns { value, caret } so the caret stays where the customer was typing.
+ * Backspace right after a space deletes the digit before it instead of the (re-added) space.
+ *   formatCardInput('41111111', 8)            -> { value: '4111 1111', caret: 9 }
+ *   formatCardInput('41111111', 4, '4111 1111') -> { value: '4111 111', caret: 3 }
+ */
+export function formatCardInput(raw, caret = raw.length, previous = '') {
+  let digits = onlyDigits(raw)
+  let digitsBefore = onlyDigits(raw.slice(0, caret)).length
+  const deletedOnlyASpace = raw.length < previous.length && digits === onlyDigits(previous)
+  if (deletedOnlyASpace && digitsBefore > 0) {
+    digits = digits.slice(0, digitsBefore - 1) + digits.slice(digitsBefore)
+    digitsBefore -= 1
+  }
+  digits = digits.slice(0, CARD_MAX_DIGITS)
+  const value = digits.replace(/(\d{4})(?=\d)/g, '$1 ')
+  return { value, caret: caretAfterDigits(value, Math.min(digitsBefore, digits.length)) }
+}
+
+/**
+ * Expiry date while typing, always shown as MM/YY:
+ *   '1228' -> '12/28'   '12' -> '12/' (the "/" is added for you)   '5' -> '05/'
+ *   '1/28' -> '01/28'   '12/2028' (paste or autofill) -> '12/28'   letters are ignored
+ * When the customer deletes the "/", it stays deleted ('12/' -> '12'), so backspace works.
+ */
+export function formatExpiryInput(raw, previous = '') {
+  const deleting = raw.length < previous.length
+  const parts = raw.split('/')
+  let month
+  let year
+
+  if (parts.length > 1) {
+    month = onlyDigits(parts[0])
+    if (month.length === 1) month = `0${month}`
+    month = month.slice(0, 2)
+    year = onlyDigits(parts.slice(1).join(''))
+    // A four-digit year (12/2028) keeps its last two digits.
+    year = year.length >= 4 ? year.slice(2, 4) : year.slice(0, 2)
+  } else {
+    let digits = onlyDigits(raw)
+    // MMYYYY without a slash, as some autofill sends it: 122028 -> 12/28.
+    if (digits.length === 6 && digits.slice(2, 4) === '20') digits = digits.slice(0, 2) + digits.slice(4)
+    // No month starts with 2 to 9 as its first of two digits, so "5" can only mean May,
+    // and "13" can only mean January followed by the first digit of the year.
+    if (/^[2-9]/.test(digits) || /^1[3-9]/.test(digits)) digits = `0${digits}`
+    // "00" is not a month: keep only the first 0 so the customer can go on with 1 to 9.
+    if (digits.startsWith('00')) digits = `0${digits.slice(2)}`
+    month = digits.slice(0, 2)
+    year = digits.slice(2, 4)
+  }
+
+  if (month.length < 2) return month
+  if (!year) return deleting && parts.length === 1 ? month : `${month}/`
+  return `${month}/${year}`
+}
+
+/** CVV while typing: digits only, at most four. */
+export function formatCvvInput(raw) {
+  return onlyDigits(raw).slice(0, CVV_MAX_DIGITS)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Names of the fields as the form shows them, in the order they appear (SCRUM-49). Used to tell
+// the customer next to the Pay button which fields still need fixing.
+
+export const FIELD_LABELS = {
+  shippingAddress: 'Shipping address',
+  billingAddress: 'Billing address',
+  cardHolder: 'Name on card',
+  cardNumber: 'Card number',
+  expiry: 'Expiry date',
+  cvv: 'CVV',
+}
+
+/** "Check the highlighted fields: Expiry date and CVV." for the fields that have errors. */
+export function describeFieldErrors(errors) {
+  const labels = Object.keys(FIELD_LABELS)
+    .filter((field) => errors[field])
+    .map((field) => FIELD_LABELS[field])
+  if (labels.length === 0) return null
+  const list = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`
+  return `Check the highlighted ${labels.length === 1 ? 'field' : 'fields'}: ${list}.`
+}

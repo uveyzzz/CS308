@@ -6,6 +6,18 @@ import { formatPrice } from '../../utils/money'
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
+ * The backend sends times like "2026-12-09T12:00:00.123456789Z". Some browsers cannot read more
+ * than three digits after the second, and Intl throws on an unreadable date, which would turn
+ * the confirmation of a paid order into a blank page (SCRUM-49). So cut the fraction to
+ * milliseconds and fall back to an empty string instead of throwing.
+ */
+function formatIssueDate(value) {
+  if (!value) return ''
+  const date = new Date(String(value).replace(/(\.\d{3})\d+/, '$1'))
+  return Number.isNaN(date.getTime()) ? '' : DATE_FORMAT.format(date)
+}
+
+/**
  * Shown after a successful payment (SCRUM-37): the invoice from SCRUM-36 and a button to
  * download it as a PDF. The order's own answer is shown at once; the full invoice (customer,
  * addresses, issue date) replaces it as soon as it arrives. If the invoice cannot be loaded,
@@ -63,7 +75,7 @@ export default function OrderConfirmation({ order }) {
           <div>
             <h2>Invoice {order.invoiceNumber}</h2>
             <p className="invoice-meta">
-              Issued {DATE_FORMAT.format(new Date(invoice?.issuedAt ?? order.createdAt))} · Paid with card ending{' '}
+              Issued {formatIssueDate(invoice?.issuedAt ?? order.createdAt)} · Paid with card ending{' '}
               {order.cardLast4}
             </p>
           </div>
