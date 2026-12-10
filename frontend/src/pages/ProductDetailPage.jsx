@@ -6,6 +6,7 @@ import ProductDetailsSection from '../components/ProductDetailsSection'
 import QuantityInput from '../components/QuantityInput'
 import ReviewsSection from '../components/ReviewsSection'
 import { formatPrice } from '../utils/money'
+import { formatSold } from '../utils/sales'
 import './products.css'
 
 const unique = (values) => [...new Set(values)]
@@ -67,6 +68,7 @@ export default function ProductDetailPage() {
   const variant = product.variants.find((v) => v.size === size && v.color === color)
   const stock = variant?.stock ?? 0
   const hasDiscount = product.discountedPrice != null && product.discountedPrice < product.price
+  const sold = formatSold(product.salesCount)
   const unitPrice = hasDiscount ? product.discountedPrice : product.price
 
   // An option is disabled when no variant with that option (and the other selected option) has stock.
@@ -134,6 +136,7 @@ export default function ProductDetailPage() {
               <strong>{formatPrice(product.price)}</strong>
             )}
           </p>
+          {sold && <p className="product-sold">{sold}</p>}
           <fieldset className="option-group">
             <legend>Size</legend>
             {sizes.map((s) => (

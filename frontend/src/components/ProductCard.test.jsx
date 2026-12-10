@@ -25,6 +25,16 @@ describe('ProductCard', () => {
     expect(screen.queryByLabelText(/^Rating/)).not.toBeInTheDocument()
   })
 
+  it('shows how many were sold', () => {
+    renderCard({ salesCount: 120 })
+    expect(screen.getByText('120 sold')).toBeInTheDocument()
+  })
+
+  it('says when nothing was sold yet', () => {
+    renderCard({ salesCount: 0 })
+    expect(screen.getByText('No sales yet')).toBeInTheDocument()
+  })
+
   it('links to the product page by slug', () => {
     renderCard()
     expect(screen.getByRole('link', { name: 'Oud & Amber' })).toHaveAttribute('href', '/product/oud-amber')
