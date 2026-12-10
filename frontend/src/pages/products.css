@@ -81,6 +81,16 @@ a.product-card:hover {
   justify-content: center;
 }
 
+/* Units sold: the number the "Most popular" sort orders by. */
+.product-card-sold {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Stock: only what needs attention is shown on the picture. "In stock" stays in the page for
    screen readers but is not drawn; low stock is a yellow badge, sold out a dark one. */
 .stock-badge {
@@ -536,4 +546,13 @@ a.product-card:hover {
   .product-price:has(s) s {
     display: none;
   }
+}
+
+/* Units sold, under the price on the product page. */
+.product-sold {
+  margin: -8px 0 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

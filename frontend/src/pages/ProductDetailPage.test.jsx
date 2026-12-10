@@ -38,6 +38,11 @@ describe('ProductDetailPage', () => {
     expect(screen.getByText('Warm and woody.')).toBeInTheDocument()
   })
 
+  it('shows how many were sold under the price', async () => {
+    open({ ...PRODUCT, salesCount: 1234 })
+    expect(await screen.findByText('1,234 sold')).toBeInTheDocument()
+  })
+
   it('shows model, serial number, warranty and distributor', async () => {
     open()
     await screen.findByRole('heading', { name: 'Oud & Amber' })

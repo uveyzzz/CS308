@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { formatPrice } from '../utils/money'
+import { formatSold } from '../utils/sales'
 import QuickAdd from './QuickAdd'
 
 const LOW_STOCK = 5
@@ -11,11 +12,12 @@ function stockBadge(stock) {
 }
 
 export default function ProductCard({ product }) {
-  const { slug, name, price, discountedPrice, rating, stock, imageUrl } = product
+  const { slug, name, price, discountedPrice, rating, salesCount, stock, imageUrl } = product
   const hasDiscount = discountedPrice != null && discountedPrice < price
   const badge = stockBadge(stock)
   // A product nobody has rated yet shows no stars instead of "0.0".
   const rated = Number(rating) > 0
+  const sold = formatSold(salesCount)
 
   // The quick add button sits next to the link, not inside it: a button inside a link is not
   // valid HTML, and a click on it would also open the product page (SCRUM-48).
@@ -44,6 +46,7 @@ export default function ProductCard({ product }) {
             </span>
           )}
         </div>
+        {sold && <p className="product-card-sold">{sold}</p>}
       </Link>
       <QuickAdd product={product} />
     </div>
