@@ -36,7 +36,7 @@ class ProductControllerTest {
     @Test
     void guestCanListProductsInTheShapeTheFrontendReads() throws Exception {
         ProductSummary card = new ProductSummary(1L, "basic-tee", "Basic Tee", new BigDecimal("100.00"),
-                new BigDecimal("80.00"), new BigDecimal("4.50"), 2, 7, "/img/tee.jpg");
+                new BigDecimal("80.00"), new BigDecimal("4.50"), 2, 15, 7, "/img/tee.jpg");
         given(productService.list(0, 12, null, ProductSort.NEWEST, null))
                 .willReturn(new PageResponse<>(List.of(card), 0, 12, 1, 1));
 
@@ -44,6 +44,7 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].slug").value("basic-tee"))
                 .andExpect(jsonPath("$.content[0].discountedPrice").value(80.00))
+                .andExpect(jsonPath("$.content[0].salesCount").value(15))
                 .andExpect(jsonPath("$.content[0].stock").value(7))
                 .andExpect(jsonPath("$.totalPages").value(1));
     }

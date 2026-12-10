@@ -45,6 +45,7 @@ class ProductServiceTest {
     @Test
     void listTurnsProductsIntoCards() {
         Product discounted = product(1, "basic-tee", "100.00", "80.00", 7);
+        ReflectionTestUtils.setField(discounted, "salesCount", 15);
         given(products.findByActiveTrue(any(Pageable.class)))
                 .willReturn(new PageImpl<>(List.of(discounted), PageRequest.of(0, 12), 1));
 
@@ -56,6 +57,7 @@ class ProductServiceTest {
         assertThat(card.price()).isEqualByComparingTo("100.00");
         assertThat(card.discountedPrice()).isEqualByComparingTo("80.00");
         assertThat(card.stock()).isEqualTo(7);
+        assertThat(card.salesCount()).isEqualTo(15);
         assertThat(card.imageUrl()).isEqualTo("/img/basic-tee.jpg");
     }
 
@@ -105,6 +107,7 @@ class ProductServiceTest {
     @Test
     void detailIncludesDetailsAndEveryVariantWithItsStock() {
         Product tee = product(1, "basic-tee", "100.00", "100.00", 3);
+        ReflectionTestUtils.setField(tee, "salesCount", 42);
         given(products.findBySlugAndActiveTrue("basic-tee")).willReturn(Optional.of(tee));
         given(details.findById(1L)).willReturn(Optional.of(
                 new ProductDetails(1L, "Soft cotton tee", "BT-01", "SN-001", "2 years", "Acme Textiles")));
@@ -117,6 +120,7 @@ class ProductServiceTest {
         assertThat(response.serialNumber()).isEqualTo("SN-001");
         assertThat(response.warrantyStatus()).isEqualTo("2 years");
         assertThat(response.distributor()).isEqualTo("Acme Textiles");
+        assertThat(response.salesCount()).isEqualTo(42);
         assertThat(response.variants()).extracting(ProductDetailResponse.Variant::stock).containsExactly(3, 0);
     }
 

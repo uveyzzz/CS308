@@ -6,10 +6,10 @@ import java.util.List;
 /**
  * Everything the product detail page shows: the product, its details (requirement 9) and the
  * stock of each size/colour (requirement 3). Detail fields are null if the product has no
- * product_details row yet.
+ * product_details row yet. salesCount is the number of units sold, shown next to the price.
  */
 public record ProductDetailResponse(Long id, String slug, String name, BigDecimal price,
-        BigDecimal discountedPrice, BigDecimal rating, int ratingCount, List<String> images,
+        BigDecimal discountedPrice, BigDecimal rating, int ratingCount, int salesCount, List<String> images,
         String description, String model, String serialNumber, String warrantyStatus, String distributor,
         String material, String careInstructions, String fit, List<Variant> variants) {
 
@@ -26,7 +26,7 @@ public record ProductDetailResponse(Long id, String slug, String name, BigDecima
         boolean hasDetails = details != null;
         return new ProductDetailResponse(product.getId(), product.getSlug(), product.getName(),
                 product.getPrice(), product.getFinalPrice(), product.getAvgRating(), product.getRatingCount(),
-                images,
+                product.getSalesCount(), images,
                 hasDetails ? details.getDescription() : null,
                 hasDetails ? details.getModel() : null,
                 hasDetails ? details.getSerialNumber() : null,
