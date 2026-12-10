@@ -1,37 +1,9 @@
-<<<<<<< HEAD
 import { useEffect, useId, useState } from 'react'
 import { postReview } from '../api/reviews'
-=======
-return (
-    <>
-      {!done && (
-        <form className="review-form" onSubmit={handleSubmit} noValidate>
-          <h3>Write a review</h3>
->>>>>>> b1f0995 (old text message is removed)
 
-          <fieldset className="review-form-rating" aria-describedby={fieldErrors.rating ? 'review-rating-error' : undefined}>
-            <legend>Your rating</legend>
-            {STARS.map((value) => (
-              <label key={value} className={value <= rating ? 'is-on' : undefined}>
-                <input
-                  type="radio"
-                  name="rating"
-                  value={value}
-                  checked={rating === value}
-                  onChange={() => setRating(value)}
-                />
-                <span aria-hidden="true">★</span>
-                <span className="visually-hidden">{value === 1 ? '1 star' : `${value} stars`}</span>
-              </label>
-            ))}
-          </fieldset>
-          {fieldErrors.rating && (
-            <p id="review-rating-error" className="form-error">
-              {fieldErrors.rating}
-            </p>
-          )}
+export const MAX_COMMENT_LENGTH = 2000
+const STARS = [1, 2, 3, 4, 5]
 
-<<<<<<< HEAD
 const MESSAGES = {
   thanks: 'Thank you for your rating!',
   thanksWithComment: 'Thank you! Your comment will appear after approval.',
@@ -41,9 +13,9 @@ const MESSAGES = {
 }
 
 /**
-- Rating form of the reviews section (SCRUM-42, requirement 5): 1 to 5 stars and an optional
-- comment. onPosted gets the saved review. After a 201 or a 409 the form is replaced by a
-- message, because a customer can review a product only once.
+ * Rating form of the reviews section (SCRUM-42, requirement 5): 1 to 5 stars and an optional
+ * comment. onPosted gets the saved review. After a 201 or a 409 the form is hidden and a
+ * corner toast appears, because a customer can review a product only once.
  */
 export default function ReviewForm({ productId, onPosted }) {
   const commentId = useId()
@@ -51,8 +23,8 @@ export default function ReviewForm({ productId, onPosted }) {
   const [comment, setComment] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [formError, setFormError] = useState(null)
-  const [done, setDone] = useState(null) // hides the form once reviewed (201 or 409)
-  const [toast, setToast] = useState(null) // bottom-right corner notification message
+  const [done, setDone] = useState(null)
+  const [toast, setToast] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -91,11 +63,7 @@ export default function ReviewForm({ productId, onPosted }) {
 
   return (
     <>
-      {done ? (
-        <p role="status" className="review-form-done">
-          {done}
-        </p>
-      ) : (
+      {!done && (
         <form className="review-form" onSubmit={handleSubmit} noValidate>
           <h3>Write a review</h3>
 
@@ -121,8 +89,6 @@ export default function ReviewForm({ productId, onPosted }) {
             </p>
           )}
 
-=======
->>>>>>> b1f0995 (old text message is removed)
           <div className="form-field">
             <label htmlFor={commentId}>Comment (optional)</label>
             <textarea
@@ -172,9 +138,5 @@ export default function ReviewForm({ productId, onPosted }) {
         </div>
       )}
     </>
-<<<<<<< HEAD
   )
 }
-=======
-  )
->>>>>>> b1f0995 (old text message is removed)
