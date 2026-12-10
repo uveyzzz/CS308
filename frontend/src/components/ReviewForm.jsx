@@ -1,9 +1,37 @@
+<<<<<<< HEAD
 import { useEffect, useId, useState } from 'react'
 import { postReview } from '../api/reviews'
+=======
+return (
+    <>
+      {!done && (
+        <form className="review-form" onSubmit={handleSubmit} noValidate>
+          <h3>Write a review</h3>
+>>>>>>> b1f0995 (old text message is removed)
 
-export const MAX_COMMENT_LENGTH = 2000
-const STARS = [1, 2, 3, 4, 5]
+          <fieldset className="review-form-rating" aria-describedby={fieldErrors.rating ? 'review-rating-error' : undefined}>
+            <legend>Your rating</legend>
+            {STARS.map((value) => (
+              <label key={value} className={value <= rating ? 'is-on' : undefined}>
+                <input
+                  type="radio"
+                  name="rating"
+                  value={value}
+                  checked={rating === value}
+                  onChange={() => setRating(value)}
+                />
+                <span aria-hidden="true">★</span>
+                <span className="visually-hidden">{value === 1 ? '1 star' : `${value} stars`}</span>
+              </label>
+            ))}
+          </fieldset>
+          {fieldErrors.rating && (
+            <p id="review-rating-error" className="form-error">
+              {fieldErrors.rating}
+            </p>
+          )}
 
+<<<<<<< HEAD
 const MESSAGES = {
   thanks: 'Thank you for your rating!',
   thanksWithComment: 'Thank you! Your comment will appear after approval.',
@@ -93,6 +121,8 @@ export default function ReviewForm({ productId, onPosted }) {
             </p>
           )}
 
+=======
+>>>>>>> b1f0995 (old text message is removed)
           <div className="form-field">
             <label htmlFor={commentId}>Comment (optional)</label>
             <textarea
@@ -142,5 +172,9 @@ export default function ReviewForm({ productId, onPosted }) {
         </div>
       )}
     </>
+<<<<<<< HEAD
   )
 }
+=======
+  )
+>>>>>>> b1f0995 (old text message is removed)
