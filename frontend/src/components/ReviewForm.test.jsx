@@ -50,13 +50,14 @@ describe('review form (SCRUM-42)', () => {
     await userEvent.type(screen.getByLabelText('Comment (optional)'), 'Great')
     await userEvent.click(screen.getByRole('button', { name: 'Submit review' }))
 
-    expect(await screen.findByText('Thank you! Your comment will appear after approval.')).toBeInTheDocument()
+    expect(await screen.findByText('Thank you! Your comment will be visible after review and approval.')).toBeInTheDocument()
     expect(postBody(fetchMock)).toEqual({ rating: 5, comment: 'Great' })
     expect(screen.queryByRole('button', { name: 'Submit review' })).not.toBeInTheDocument()
     expect(screen.getByText('2 ratings')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Average rating 4.5 out of 5' })).toBeInTheDocument()
     expect(screen.getByText('Ada L.')).toBeInTheDocument()
-    expect(screen.queryByText('Great')).not.toBeInTheDocument() // comment waits for approval
+    expect(screen.getByText('Great')).toBeInTheDocument()
+    expect(screen.getByText('Pending approval')).toBeInTheDocument()
   })
 
   it('201 without a comment: plain thanks and no comment sent', async () => {

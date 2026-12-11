@@ -6,16 +6,16 @@ const STARS = [1, 2, 3, 4, 5]
 
 const MESSAGES = {
   thanks: 'Thank you for your rating!',
-  thanksWithComment: 'Thank you! Your comment will appear after approval.',
+  thanksWithComment: 'Thank you! Your comment will be visible after review and approval.',
   notDelivered: 'You can review this product after it has been delivered to you',
   alreadyReviewed: 'You have already reviewed this product',
   ratingRequired: 'Please choose a rating from 1 to 5 stars',
 }
 
 /**
- * Rating form of the reviews section (SCRUM-42, requirement 5): 1 to 5 stars and an optional
- * comment. onPosted gets the saved review. After a 201 or a 409 the form is hidden and a
- * corner toast appears, because a customer can review a product only once.
+- Rating form of the reviews section (SCRUM-42, requirement 5): 1 to 5 stars and an optional
+- comment. onPosted gets the saved review. After a 201 or a 409 the form is hidden and a
+- corner toast appears, because a customer can review a product only once.
  */
 export default function ReviewForm({ productId, onPosted }) {
   const commentId = useId()
@@ -48,7 +48,7 @@ export default function ReviewForm({ productId, onPosted }) {
       const successMessage = text === '' ? MESSAGES.thanks : MESSAGES.thanksWithComment
       setDone(successMessage)
       setToast(successMessage)
-      onPosted?.(review)
+      onPosted?.({ ...review, submittedComment: text === '' ? null : text })
     } catch (err) {
       if (err.status === 403) setFormError(MESSAGES.notDelivered)
       else if (err.status === 409) {

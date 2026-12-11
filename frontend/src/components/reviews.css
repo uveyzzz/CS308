@@ -95,3 +95,20 @@ review-toast {
 }
 .review-login-hint { margin: 20px 0 0; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.review-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.review-item.is-pending .review-comment {
+  opacity: 0.85;
+  font-style: italic;
+}

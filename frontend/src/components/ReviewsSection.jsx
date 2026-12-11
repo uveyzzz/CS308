@@ -24,10 +24,10 @@ function shortName(fullName = '') {
 }
 
 /**
- * Ratings and comments on the product page (SCRUM-41, requirement 5). The average and the number
- * of ratings come with the product; the reviews are loaded a page at a time. Every rating is
- * listed, but its comment shows only after a product manager approved it. A logged-in customer
- * can add their own rating (SCRUM-42): it shows in the list and the average right away.
+- Ratings and comments on the product page (SCRUM-41, requirement 5). The average and the number
+- of ratings come with the product; the reviews are loaded a page at a time. Every rating is
+- listed, but its comment shows only after a product manager approved it. A logged-in customer
+- can add their own rating (SCRUM-42): it shows in the list and the average right away.
  */
 export default function ReviewsSection({ productId, rating, ratingCount }) {
   const [reviews, setReviews] = useState([])
@@ -45,10 +45,8 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
       .then((data) => {
         if (cancelled) return
         const content = data.content ?? []
-        // The first page starts the list; "Show more reviews" adds each next page below it.
         setReviews((current) => {
           if (page === 0) return content
-          // A review the customer just posted can come again on a later page.
           const known = new Set(current.map((review) => review.id))
           return [...current, ...content.filter((review) => !known.has(review.id))]
         })
@@ -72,6 +70,7 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
 
   /** The customer's own rating joins the list and the average without reloading the page. */
   function handlePosted(review) {
+    const pendingComment = review.submittedComment ?? review.comment ?? null
     setSummary(({ average, count }) => ({
       average: (average * count + review.rating) / (count + 1),
       count: count + 1,
@@ -80,7 +79,8 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
       {
         id: review.id,
         rating: review.rating,
-        comment: null, // shown only after a product manager approved it
+        comment: pendingComment,
+        isPending: Boolean(pendingComment),
         authorName: shortName(user?.fullName),
         createdAt: review.createdAt,
       },
@@ -114,11 +114,12 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
       {reviews.length > 0 && (
         <ul className="review-list" aria-label="Customer reviews">
           {reviews.map((review) => (
-            <li key={review.id} className="review-item">
+            <li key={review.id} className={`review-item${review.isPending ? ' is-pending' : ''}`}>
               <div className="review-meta">
                 <Stars filled={review.rating} label={`${review.rating} out of 5 stars`} />
                 <span className="review-author">{review.authorName}</span>
                 <time dateTime={review.createdAt}>{DATE_FORMAT.format(new Date(review.createdAt))}</time>
+                {review.isPending && <span className="review-pending-badge">Pending approval</span>}
               </div>
               {review.comment && <p className="review-comment">{review.comment}</p>}
             </li>
