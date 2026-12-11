@@ -1,12 +1,8 @@
-/* Home page: featured product showcase, colour-block category tiles, a dark band for new
-   arrivals and a light grid for best sellers. */
-
 .home {
   display: grid;
   gap: 56px;
 }
 
-/* ---------- Showcase ---------- */
 
 .hero {
   display: grid;
@@ -23,7 +19,6 @@
   min-height: 380px;
 }
 
-/* Left: one product at a time. */
 .hero-feature {
   position: relative;
   display: grid;
@@ -95,7 +90,6 @@
   margin: 6px 0 4px;
 }
 
-/* A soft floor shadow, so the product sits on the panel instead of floating. */
 .hero-product-image::after {
   content: '';
   position: absolute;
@@ -127,7 +121,6 @@
   margin-top: 10px;
 }
 
-/* Round arrow buttons on the sides of the panel. */
 .hero-arrow {
   position: absolute;
   top: 50%;
@@ -174,7 +167,6 @@
   right: 22px;
 }
 
-/* A ruler of ticks: one tall black tick marks the product on show, like a size slider. */
 .hero-ruler {
   position: absolute;
   bottom: 30px;
@@ -223,7 +215,6 @@
   border-radius: 999px;
 }
 
-/* Right: the welcome text on a colour panel that changes with each product. */
 .hero-panel {
   position: relative;
   isolation: isolate;
@@ -302,7 +293,6 @@
   background: var(--red);
 }
 
-/* "Up next": a frosted card at the bottom of the panel. */
 .hero-next {
   display: flex;
   align-items: center;
@@ -356,7 +346,6 @@
   white-space: nowrap;
 }
 
-/* ---------- Section titles ---------- */
 
 .home-section h2 {
   margin: 0 0 20px;
@@ -392,7 +381,6 @@
   transform: translateX(3px);
 }
 
-/* ---------- Category tiles ---------- */
 
 .home-categories {
   display: grid;
@@ -408,9 +396,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
-  min-height: 200px;
-  padding: 26px 28px;
+  gap: 16px;
+  min-height: 210px;
+  padding: 76px 28px 26px;
   overflow: hidden;
   border-radius: 28px;
   background: var(--tone-bg);
@@ -450,7 +438,6 @@
   text-transform: uppercase;
 }
 
-/* The whole tile is the link. */
 .home-category a::after {
   content: '';
   position: absolute;
@@ -467,7 +454,6 @@
   outline: none;
 }
 
-/* Arrow in the top right corner: a ring with a chevron that turns on hover. */
 .home-category::before,
 .home-category::after {
   content: '';
@@ -508,7 +494,6 @@
   opacity: 0.8;
 }
 
-/* ---------- Dark band ---------- */
 
 .home-band {
   margin-inline: calc(-1 * var(--page-x));
@@ -558,7 +543,6 @@
   background-size: 200% 100%;
 }
 
-/* ---------- Smaller screens ---------- */
 
 @media (max-width: 1023px) {
   .hero {
@@ -629,7 +613,7 @@
   }
 
   .home-category {
-    min-height: 160px;
+    min-height: 185px;
   }
 
   .home-band {
