@@ -31,6 +31,84 @@
 .review-form-rating input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .review-form-rating label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 .review-form-count { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-align: right; }
-.review-form-done { margin: 20px 0 0; padding: 12px 16px; border-radius: var(--radius-inner); background: var(--field); font-weight: 600; }
+review-form-done { margin: 20px 0 0; padding: 12px 16px; border-radius: var(--radius-inner); background: var(--field); font-weight: 600; }
+review-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-left: 4px solid var(--ok);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+  animation: review-toast-in 0.3s var(--ease);
+}
+
+.review-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.review-toast-text strong {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ok);
+}
+
+.review-toast-close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@keyframes review-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  .review-toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-toast {
+    animation: none;
+  }
+}
 .review-login-hint { margin: 20px 0 0; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.review-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.review-item.is-pending .review-comment {
+  opacity: 0.85;
+  font-style: italic;
+}
