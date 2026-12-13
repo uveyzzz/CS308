@@ -146,4 +146,85 @@ class ReviewServiceTest {
         assertThat(PublicReview.shortName("Cher")).isEqualTo("Cher");
         assertThat(PublicReview.shortName("  ")).isEqualTo("Customer");
     }
+
+    // ---------- SCRUM-58: a comment after the rating (requirement 5) ----------
+
+    private Review ratedEarlier(Integer rating, String comment) {
+        given(products.lockActiveProduct(PRODUCT)).willReturn(Optional.of(PRODUCT));
+        Review review = new Review(PRODUCT, USER, rating, comment);
+        given(reviews.findByUserIdAndProductId(USER, PRODUCT)).willReturn(Optional.of(review));
+        return review;
+    }
+
+    @Test
+    void aCommentCanBeAddedLaterToARatingAndWaitsForApproval() {
+        ratedEarlier(4, null);
+
+        Review review = service.addComment(USER, PRODUCT, new AddCommentRequest("  Soft and warm  "));
+
+        assertThat(review.getRating()).isEqualTo(4);
+        assertThat(review.getComment()).isEqualTo("Soft and warm");
+        assertThat(review.getCommentStatus()).isEqualTo(CommentStatus.PENDING);
+        assertThat(review.isCommentVisible()).isFalse();
+        verify(reviews).save(review);
+    }
+
+    @Test
+    void addingACommentDoesNotChangeTheRatingOrTheAverage() {
+        ratedEarlier(4, null);
+
+        service.addComment(USER, PRODUCT, new AddCommentRequest("Nice"));
+
+        verify(reviews, never()).refreshProductRating(PRODUCT);
+    }
+
+    @Test
+    void aRejectedCommentCanBeWrittenAgain() {
+        Review review = ratedEarlier(2, "First try");
+        review.moderate(CommentStatus.REJECTED, 99L);
+
+        service.addComment(USER, PRODUCT, new AddCommentRequest("Second try"));
+
+        assertThat(review.getComment()).isEqualTo("Second try");
+        assertThat(review.getCommentStatus()).isEqualTo(CommentStatus.PENDING);
+        assertThat(review.getModeratedBy()).isNull();
+        assertThat(review.getModeratedAt()).isNull();
+    }
+
+    @Test
+    void aSecondCommentWhileTheFirstIsPendingIsRefused() {
+        ratedEarlier(5, "Already said it");
+
+        assertThatThrownBy(() -> service.addComment(USER, PRODUCT, new AddCommentRequest("Again")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("You have already commented on this product");
+        verify(reviews, never()).save(any(Review.class));
+    }
+
+    @Test
+    void anApprovedCommentCannotBeReplaced() {
+        Review review = ratedEarlier(5, "Love it");
+        review.moderate(CommentStatus.APPROVED, 99L);
+
+        assertThatThrownBy(() -> service.addComment(USER, PRODUCT, new AddCommentRequest("Changed my mind")))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void aCommentNeedsARatingFirst() {
+        given(products.lockActiveProduct(PRODUCT)).willReturn(Optional.of(PRODUCT));
+        given(reviews.findByUserIdAndProductId(USER, PRODUCT)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.addComment(USER, PRODUCT, new AddCommentRequest("Hi")))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Rate this product before writing a comment");
+    }
+
+    @Test
+    void ownReviewIsFoundForTheProductPage() {
+        Review review = new Review(PRODUCT, USER, 3, null);
+        given(reviews.findByUserIdAndProductId(USER, PRODUCT)).willReturn(Optional.of(review));
+
+        assertThat(service.findOwn(USER, PRODUCT)).contains(review);
+    }
 }

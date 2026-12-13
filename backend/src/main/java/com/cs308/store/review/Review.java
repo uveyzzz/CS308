@@ -106,6 +106,22 @@ public class Review {
     }
 
     /**
+     * A comment can be added later to a rating that has none, or written again after a product
+     * manager rejected it (requirement 5: rating and comment are separate steps).
+     */
+    public boolean canAddComment() {
+        return commentStatus == null || commentStatus == CommentStatus.REJECTED;
+    }
+
+    /** Adds the comment; like any new comment it waits for approval. Callers check canAddComment first. */
+    public void addComment(String comment) {
+        this.comment = comment.trim();
+        this.commentStatus = CommentStatus.PENDING;
+        this.moderatedBy = null;
+        this.moderatedAt = null;
+    }
+
+    /**
      * A product manager's decision on the comment. Callers check first that the comment is
      * PENDING; the rating is not affected either way.
      */

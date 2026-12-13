@@ -243,3 +243,10 @@
     padding: 18px;
   }
 }
+
+/* A short note under a field, such as why the tax ID is needed (SCRUM-59). */
+.checkout-hint {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

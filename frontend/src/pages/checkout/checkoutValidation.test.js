@@ -19,6 +19,7 @@ const VALID = {
   shippingAddress: 'Orta Mah. Üniversite Cad. 27, Tuzla, Istanbul',
   sameAsShipping: true,
   billingAddress: '',
+  taxId: '12345678901',
   cardHolder: 'Ada Lovelace',
   cardNumber: '4111 1111 1111 1111',
   expiry: '12/28',
@@ -26,6 +27,14 @@ const VALID = {
 }
 
 describe('validateCheckout', () => {
+  // SCRUM-59: no invoice without a tax ID.
+  it('needs a tax ID of 10 or 11 digits', () => {
+    expect(validateCheckout({ ...VALID, taxId: '' }, TODAY).taxId).toBe('Tax ID is required')
+    expect(validateCheckout({ ...VALID, taxId: '123' }, TODAY).taxId).toBe('Tax ID must be 10 or 11 digits')
+    expect(validateCheckout({ ...VALID, taxId: '12345abcde' }, TODAY).taxId).toBe('Tax ID must be 10 or 11 digits')
+    expect(validateCheckout({ ...VALID, taxId: '123 456 7890' }, TODAY)).toEqual({})
+  })
+
   it('accepts a complete form', () => {
     expect(validateCheckout(VALID, TODAY)).toEqual({})
   })
@@ -135,6 +144,7 @@ describe('orderRequest', () => {
       shippingAddress: 'Tuzla',
       billingAddress: 'Tuzla',
       cardNumber: '4111111111111111',
+      taxId: '12345678901',
     })
   })
 

@@ -16,6 +16,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     boolean existsByUserIdAndProductId(Long userId, Long productId);
 
+    Optional<Review> findByUserIdAndProductId(Long userId, Long productId);
+
     /** Locks the review until the transaction ends, so two managers cannot decide on it at once. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Review> findWithLockById(Long id);

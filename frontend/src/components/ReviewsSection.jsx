@@ -87,6 +87,13 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
       ...current,
     ])
   }
+  /** A comment added later to the customer's own rating (SCRUM-58): shown on their row as pending. */
+  function handleCommented(review) {
+    setReviews((current) =>
+      current.map((item) => (item.id === review.id ? { ...item, comment: review.comment, isPending: true } : item)),
+    )
+  }
+
 
   const { average, count: ratingTotal } = summary
 
@@ -140,7 +147,7 @@ export default function ReviewsSection({ productId, rating, ratingCount }) {
           </Link>
         </p>
       )}
-      {user?.role === 'CUSTOMER' && <ReviewForm productId={productId} onPosted={handlePosted} />}
+      {user?.role === 'CUSTOMER' && <ReviewForm productId={productId} onPosted={handlePosted} onCommented={handleCommented} />}
     </section>
   )
-}
+}

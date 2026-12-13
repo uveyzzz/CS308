@@ -9,10 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,5 +126,65 @@ class ReviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].authorName").value("Ada L."))
                 .andExpect(jsonPath("$.content[0].comment").value("Lovely"));
+    }
+
+    // ---------- SCRUM-58: own review and a comment after the rating ----------
+
+    @Test
+    void customerReadsTheirOwnReview() throws Exception {
+        given(reviewService.findOwn(USER_ID, 3L)).willReturn(Optional.of(new Review(3L, USER_ID, 4, null)));
+
+        mockMvc.perform(get(URL + "/mine").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rating").value(4))
+                .andExpect(jsonPath("$.comment").doesNotExist());
+    }
+
+    @Test
+    void noOwnReviewYetReturns204() throws Exception {
+        given(reviewService.findOwn(USER_ID, 3L)).willReturn(Optional.empty());
+
+        mockMvc.perform(get(URL + "/mine").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void guestHasNoOwnReview() throws Exception {
+        mockMvc.perform(get(URL + "/mine")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void customerAddsACommentToTheirRating() throws Exception {
+        Review review = new Review(3L, USER_ID, 4, null);
+        review.addComment("Soft and warm");
+        given(reviewService.addComment(eq(USER_ID), eq(3L), any())).willReturn(review);
+
+        mockMvc.perform(put(URL + "/mine/comment").with(loggedIn(Role.CUSTOMER))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"comment": "Soft and warm"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comment").value("Soft and warm"))
+                .andExpect(jsonPath("$.commentStatus").value("PENDING"));
+    }
+
+    @Test
+    void anEmptyCommentReturns400() throws Exception {
+        mockMvc.perform(put(URL + "/mine/comment").with(loggedIn(Role.CUSTOMER))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"comment": "   "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.comment").value("Comment is required"));
+        verify(reviewService, never()).addComment(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void staffCannotAddAComment() throws Exception {
+        mockMvc.perform(put(URL + "/mine/comment").with(loggedIn(Role.PRODUCT_MANAGER))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"comment": "Hi"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 }
