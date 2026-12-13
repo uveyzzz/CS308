@@ -19,9 +19,39 @@ const NEXT_STEP = {
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
+/** Puts consecutive rows of the same order together. The list comes sorted by order. */
+function groupByOrder(rows) {
+  const orders = []
+  for (const row of rows) {
+    const last = orders.at(-1)
+    if (last && last.orderId === row.orderId) {
+      last.lines.push(row)
+      last.totalPrice += Number(row.totalPrice)
+      last.quantity += row.quantity
+    } else {
+      orders.push({
+        orderId: row.orderId,
+        customerId: row.customerId,
+        deliveryAddress: row.deliveryAddress,
+        status: row.status,
+        completed: row.completed,
+        orderedAt: row.orderedAt,
+        quantity: row.quantity,
+        totalPrice: Number(row.totalPrice),
+        lines: [row],
+      })
+    }
+  }
+  return orders
+}
+
 /**
  * The Deliveries tab of product management (SCRUM-40, requirement 12): the delivery list,
  * oldest order first, with a button that moves each order to its next status.
+ *
+ * The backend sends one row per order line. They are shown grouped by order (TA feedback on the
+ * progress demo): an order with two products is one row with both products and one button,
+ * because the status belongs to the whole order.
  */
 export default function DeliveryListPage() {
   const [filter, setFilter] = useState('open')
@@ -86,7 +116,7 @@ export default function DeliveryListPage() {
   return (
     <div className="deliveries">
       <div className="admin-toolbar">
-        <p className="admin-intro">Oldest orders first. A status change applies to every row of that order.</p>
+        <p className="admin-intro">Oldest orders first. Each row is one order with all its products.</p>
         <div className="filter-group" role="group" aria-label="Show deliveries">
           {FILTERS.map((f) => (
             <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => changeFilter(f.key)}>
@@ -117,10 +147,9 @@ export default function DeliveryListPage() {
           <table className="admin-table" aria-busy={loading}>
             <thead>
               <tr>
-                <th scope="col">Delivery ID</th>
                 <th scope="col">Order</th>
                 <th scope="col">Customer ID</th>
-                <th scope="col">Product</th>
+                <th scope="col">Products</th>
                 <th scope="col" className="num">Quantity</th>
                 <th scope="col" className="num">Total price</th>
                 <th scope="col">Delivery address</th>
@@ -130,37 +159,45 @@ export default function DeliveryListPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const step = NEXT_STEP[row.status]
+              {groupByOrder(rows).map((order) => {
+                const step = NEXT_STEP[order.status]
                 return (
-                  <tr key={row.deliveryId}>
-                    <td>#{row.deliveryId}</td>
+                  <tr key={order.orderId} aria-label={`Order #${order.orderId}`}>
                     <td>
-                      <span>#{row.orderId}</span>
-                      <span className="cell-sub nowrap">{DATE_FORMAT.format(new Date(row.orderedAt))}</span>
+                      <span>#{order.orderId}</span>
+                      <span className="cell-sub nowrap">{DATE_FORMAT.format(new Date(order.orderedAt))}</span>
                     </td>
-                    <td>{row.customerId}</td>
+                    <td>{order.customerId}</td>
                     <td>
-                      <span>{row.productName}</span>
-                      <span className="cell-sub">
-                        {row.variantLabel} · Product ID {row.productId}
-                      </span>
+                      <ul className="delivery-lines">
+                        {order.lines.map((line) => (
+                          <li key={line.deliveryId}>
+                            <span>
+                              {line.productName} × {line.quantity}
+                            </span>
+                            <span className="cell-sub">
+                              {line.variantLabel} · Product ID {line.productId} · Delivery #{line.deliveryId} ·{' '}
+                              {formatPrice(line.totalPrice)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     </td>
-                    <td className="num">{row.quantity}</td>
-                    <td className="num">{formatPrice(row.totalPrice)}</td>
-                    <td>{row.deliveryAddress}</td>
+                    <td className="num">{order.quantity}</td>
+                    <td className="num">{formatPrice(order.totalPrice)}</td>
+                    <td>{order.deliveryAddress}</td>
                     <td>
-                      <span className={`status status--${row.status.toLowerCase()}`}>{STATUS_LABELS[row.status]}</span>
+                      <span className={`status status--${order.status.toLowerCase()}`}>{STATUS_LABELS[order.status]}</span>
                     </td>
-                    <td>{row.completed ? 'Yes' : 'No'}</td>
+                    <td>{order.completed ? 'Yes' : 'No'}</td>
                     <td>
                       {step && (
                         <button
                           type="button"
                           className="action-button"
-                          aria-label={`${step.label}: order #${row.orderId}`}
+                          aria-label={`${step.label}: order #${order.orderId}`}
                           disabled={busy || loading}
-                          onClick={() => advance(row)}
+                          onClick={() => advance(order)}
                         >
                           {step.label}
                         </button>

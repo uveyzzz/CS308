@@ -37,3 +37,20 @@ export function fetchProductReviews(productId, page = 0, size = PRODUCT_REVIEWS_
 export function postReview(productId, { rating, comment }) {
   return apiFetch(`/api/products/${productId}/reviews`, { method: 'POST', body: { rating, comment } })
 }
+
+/**
+ * The logged-in customer's own review of the product, or null if they have not rated it yet.
+ * Same shape as postReview's answer. The product page uses it to show the right form.
+ */
+export function fetchMyReview(productId) {
+  return apiFetch(`/api/products/${productId}/reviews/mine`)
+}
+
+/**
+ * Adds a comment to a rating given earlier (requirement 5: rating and comment are separate steps).
+ * Allowed when the rating has no comment yet, or its comment was rejected. Waits for approval.
+ * 200: the review - 400: fieldErrors { comment } - 404: not rated yet - 409: already commented.
+ */
+export function addReviewComment(productId, comment) {
+  return apiFetch(`/api/products/${productId}/reviews/mine/comment`, { method: 'PUT', body: { comment } })
+}

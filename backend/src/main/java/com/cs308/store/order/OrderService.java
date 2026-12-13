@@ -18,7 +18,6 @@ import com.cs308.store.catalog.ProductVariantRepository;
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.payment.PaymentGateway;
-import com.cs308.store.user.User;
 import com.cs308.store.user.UserRepository;
 
 /** Placing an order (requirements 3, 4, 18; SCRUM-26). */
@@ -59,8 +58,9 @@ public class OrderService {
      *    Once the payment is approved, add the quantities to each product's sales count (SCRUM-47).
      *    If the bank declines (PaymentDeclinedException, 402), the stock changes are rolled back too.
      * 5. Save the order (PROCESSING) and its lines with the prices copied in.
-     * 6. Create its invoice (requirement 4, SCRUM-36), with a copy of the customer's tax ID.
-     *    It is in the same transaction, so there is never an order without an invoice.
+     * 6. Create its invoice (requirement 4, SCRUM-36) with the tax ID given at checkout, and keep
+     *    that tax ID in the customer's profile for next time (SCRUM-59). It is in the same
+     *    transaction, so there is never an order without an invoice.
      * 7. Announce the invoice. InvoiceMailListener emails it only after this transaction commits,
      *    so a rolled-back order never sends mail (SCRUM-38).
      */
@@ -109,8 +109,10 @@ public class OrderService {
         }
         orderItems.saveAll(items);
 
-        // The invoice keeps a copy of the tax ID, so a later profile change cannot alter it (requirement 14).
-        String taxId = users.findById(userId).map(User::getTaxId).orElse(null);
+        // Every invoice has a tax ID (SCRUM-59). The invoice keeps its own copy, so a later profile
+        // change cannot alter it (requirement 14); the profile gets it too, to fill in the next checkout.
+        String taxId = request.taxId().trim();
+        users.findById(userId).ifPresent(user -> user.setTaxId(taxId));
         Invoice invoice = invoices.save(new Invoice(order.getId(), InvoiceNumbers.of(order), total, taxId));
         events.publishEvent(new InvoiceIssuedEvent(userId, order.getId()));
 

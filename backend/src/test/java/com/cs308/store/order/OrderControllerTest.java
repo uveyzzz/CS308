@@ -42,7 +42,7 @@ class OrderControllerTest {
     private static final String VALID_BODY = """
             {"items": [{"variantId": 10, "quantity": 2}],
              "shippingAddress": "Tuzla, Istanbul", "billingAddress": "Tuzla, Istanbul",
-             "cardNumber": "4111111111111111"}
+             "cardNumber": "4111111111111111", "taxId": "12345678901"}
             """;
 
     @Autowired
@@ -90,7 +90,7 @@ class OrderControllerTest {
     void emptyCartIsRejected() throws Exception {
         placeOrder(loggedIn(Role.CUSTOMER), """
                 {"items": [], "shippingAddress": "Tuzla", "billingAddress": "Tuzla",
-                 "cardNumber": "4111111111111111"}
+                 "cardNumber": "4111111111111111", "taxId": "12345678901"}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.items").exists());
@@ -101,7 +101,7 @@ class OrderControllerTest {
     void invalidCardNumberIsRejectedWithoutEchoingIt() throws Exception {
         placeOrder(loggedIn(Role.CUSTOMER), """
                 {"items": [{"variantId": 10, "quantity": 1}], "shippingAddress": "Tuzla",
-                 "billingAddress": "Tuzla", "cardNumber": "4111-abc"}
+                 "billingAddress": "Tuzla", "cardNumber": "4111-abc", "taxId": "12345678901"}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.cardNumber").value("Card number must be 13 to 19 digits"));
@@ -111,7 +111,7 @@ class OrderControllerTest {
     void zeroQuantityIsRejected() throws Exception {
         placeOrder(loggedIn(Role.CUSTOMER), """
                 {"items": [{"variantId": 10, "quantity": 0}], "shippingAddress": "Tuzla",
-                 "billingAddress": "Tuzla", "cardNumber": "4111111111111111"}
+                 "billingAddress": "Tuzla", "cardNumber": "4111111111111111", "taxId": "12345678901"}
                 """)
                 .andExpect(status().isBadRequest());
     }
@@ -131,5 +131,28 @@ class OrderControllerTest {
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.status").value(402))
                 .andExpect(jsonPath("$.message").value("Insufficient funds"));
+    }
+
+    /** SCRUM-59: no invoice without a tax ID. */
+    @Test
+    void missingTaxIdIsRejected() throws Exception {
+        placeOrder(loggedIn(Role.CUSTOMER), """
+                {"items": [{"variantId": 10, "quantity": 1}], "shippingAddress": "Tuzla",
+                 "billingAddress": "Tuzla", "cardNumber": "4111111111111111"}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.taxId").value("Tax ID is required"));
+        verify(orderService, never()).place(anyLong(), any());
+    }
+
+    @Test
+    void taxIdMustBe10Or11Digits() throws Exception {
+        placeOrder(loggedIn(Role.CUSTOMER), """
+                {"items": [{"variantId": 10, "quantity": 1}], "shippingAddress": "Tuzla",
+                 "billingAddress": "Tuzla", "cardNumber": "4111111111111111", "taxId": "12ab"}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.taxId").value("Tax ID must be 10 or 11 digits"));
+        verify(orderService, never()).place(anyLong(), any());
     }
 }

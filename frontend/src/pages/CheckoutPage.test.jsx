@@ -44,7 +44,8 @@ const INVOICE = {
   totalAmount: 159.3,
 }
 
-const BASE = { 'GET /api/me': [200, USER], 'GET /api/cart': [200, CART] }
+const CUSTOMER = { ...USER, taxId: '12345678901' }
+const BASE = { 'GET /api/me': [200, CUSTOMER], 'GET /api/cart': [200, CART] }
 const SUCCESS = {
   ...BASE,
   'POST /api/orders': [201, ORDER],
@@ -175,7 +176,7 @@ describe('CheckoutPage', () => {
 
   // SCRUM-52: the profile's billing address is the default.
   it('fills in a different billing address from the profile and sends it', async () => {
-    const fetchSpy = mockApi({ ...SUCCESS, 'GET /api/me': [200, { ...USER, billingAddress: 'Kadıköy, Istanbul' }] })
+    const fetchSpy = mockApi({ ...SUCCESS, 'GET /api/me': [200, { ...CUSTOMER, billingAddress: 'Kadıköy, Istanbul' }] })
     const user = userEvent.setup()
     renderApp('/checkout')
     await screen.findByText('Linen Shirt')
@@ -194,7 +195,7 @@ describe('CheckoutPage', () => {
   })
 
   it('keeps "same as shipping" when the profile billing address is the home address', async () => {
-    mockApi({ ...BASE, 'GET /api/me': [200, { ...USER, billingAddress: 'Istanbul' }] })
+    mockApi({ ...BASE, 'GET /api/me': [200, { ...CUSTOMER, billingAddress: 'Istanbul' }] })
     renderApp('/checkout')
     await screen.findByText('Linen Shirt')
 
@@ -233,6 +234,7 @@ describe('CheckoutPage', () => {
       shippingAddress: 'Istanbul',
       billingAddress: 'Istanbul',
       cardNumber: '4111111111111111',
+      taxId: '12345678901',
     })
 
     const invoice = screen.getByRole('article', { name: 'Invoice INV-2026-000042' })
@@ -514,5 +516,33 @@ describe('CheckoutPage card fields and Pay feedback', () => {
 
     expect(await screen.findByRole('heading', { name: 'Thank you, your order is placed' })).toBeInTheDocument()
     expect(await screen.findByText(/Issued 9 Dec 2026/)).toBeInTheDocument()
+  })
+
+  // SCRUM-59: every invoice needs the customer's tax ID.
+  it('fills in the tax ID from the profile', async () => {
+    mockApi(SUCCESS)
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    expect(screen.getByLabelText('Tax ID')).toHaveValue('12345678901')
+  })
+
+  it('does not pay without a tax ID', async () => {
+    const fetchSpy = mockApi({ ...SUCCESS, 'GET /api/me': [200, USER] })
+    const user = userEvent.setup()
+    renderApp('/checkout')
+    await screen.findByText('Linen Shirt')
+
+    expect(screen.getByLabelText('Tax ID')).toHaveValue('')
+    await fillCard(user)
+    await user.click(payButton())
+
+    expect(await screen.findByText('Tax ID is required')).toBeInTheDocument()
+    expect(requests(fetchSpy, 'POST', '/api/orders')).toHaveLength(0)
+
+    await user.type(screen.getByLabelText('Tax ID'), '1234567890')
+    await user.click(payButton())
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(sentBody(fetchSpy, 'POST', '/api/orders').taxId).toBe('1234567890')
   })
 })

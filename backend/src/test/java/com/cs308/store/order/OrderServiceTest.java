@@ -43,6 +43,7 @@ class OrderServiceTest {
     private static final long TEE_PRODUCT = 1L;
     private static final long HOODIE_PRODUCT = 2L;
     private static final String CARD = "4111111111111111";
+    private static final String TAX_ID = "12345678901";
 
     private OrderRepository orders;
     private OrderItemRepository orderItems;
@@ -94,7 +95,7 @@ class OrderServiceTest {
     private static final OrderableVariant HOODIE_L_GREY = variant(HOODIE, HOODIE_PRODUCT, "Hoodie", "L", "Grey", "120.00", "60.00", true);
 
     private static PlaceOrderRequest request(OrderLineRequest... lines) {
-        return new PlaceOrderRequest(List.of(lines), "Tuzla, Istanbul", "Tuzla, Istanbul", CARD);
+        return new PlaceOrderRequest(List.of(lines), "Tuzla, Istanbul", "Tuzla, Istanbul", CARD, TAX_ID);
     }
 
     private void inStock(OrderableVariant... found) {
@@ -260,30 +261,32 @@ class OrderServiceTest {
     }
 
     @Test
-    void theInvoiceKeepsACopyOfTheCustomersTaxId() {
+    void theInvoiceGetsTheTaxIdGivenAtCheckout() {
         inStock(TEE_M_BLACK);
         User customer = new User("Ali Veli", "ali@test.com", "a-bcrypt-hash", Role.CUSTOMER, "Istanbul");
-        customer.setTaxId("12345678901");
+        customer.setTaxId("98765432100");
         given(users.findById(USER)).willReturn(Optional.of(customer));
 
         service.place(USER, request(new OrderLineRequest(TEE, 1)));
 
         ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
         verify(invoices).save(saved.capture());
-        assertThat(saved.getValue().getCustomerTaxId()).isEqualTo("12345678901");
+        assertThat(saved.getValue().getCustomerTaxId()).isEqualTo(TAX_ID);
     }
 
     @Test
-    void aCustomerWithoutATaxIdGetsAnInvoiceWithoutOne() {
+    void theTaxIdGivenAtCheckoutIsKeptInTheProfileForNextTime() {
         inStock(TEE_M_BLACK);
-        given(users.findById(USER)).willReturn(Optional.of(
-                new User("Ali Veli", "ali@test.com", "a-bcrypt-hash", Role.CUSTOMER, "Istanbul")));
+        User customer = new User("Ali Veli", "ali@test.com", "a-bcrypt-hash", Role.CUSTOMER, "Istanbul");
+        given(users.findById(USER)).willReturn(Optional.of(customer));
 
-        service.place(USER, request(new OrderLineRequest(TEE, 1)));
+        service.place(USER, new PlaceOrderRequest(List.of(new OrderLineRequest(TEE, 1)), "Tuzla", "Tuzla", CARD,
+                "  1234567890  "));
 
+        assertThat(customer.getTaxId()).isEqualTo("1234567890");
         ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
         verify(invoices).save(saved.capture());
-        assertThat(saved.getValue().getCustomerTaxId()).isNull();
+        assertThat(saved.getValue().getCustomerTaxId()).isEqualTo("1234567890");
     }
 
     /** SCRUM-38: the invoice email is triggered by this event, which listeners see after the commit. */

@@ -7,6 +7,8 @@ const PRODUCT = { id: 7, slug: 'oud-amber', name: 'Oud & Amber', price: 120, ima
 const ADA = { id: 1, rating: 4, comment: 'Nice.', authorName: 'Bob K.', createdAt: '2026-11-30T12:00:00Z' }
 const REVIEWS = 'GET /api/products/7/reviews?page=0&size=5'
 const POST = 'POST /api/products/7/reviews'
+const MINE = 'GET /api/products/7/reviews/mine'
+const PUT_COMMENT = 'PUT /api/products/7/reviews/mine/comment'
 const SAVED = { id: 9, productId: 7, rating: 5, comment: 'Great', commentStatus: 'PENDING', createdAt: '2026-12-04T10:00:00Z' }
 
 function open(user, routes = {}) {
@@ -14,7 +16,7 @@ function open(user, routes = {}) {
   const fetchMock = mockApi({
     'GET /api/products/oud-amber': [200, PRODUCT],
     [REVIEWS]: [200, { content: [ADA], totalPages: 1 }],
-    ...(user ? { 'GET /api/me': [200, user] } : {}),
+    ...(user ? { 'GET /api/me': [200, user], [MINE]: [204] } : {}),
     ...routes,
   })
   renderApp('/product/oud-amber')
@@ -64,7 +66,7 @@ describe('review form (SCRUM-42)', () => {
     const fetchMock = open(USER, { [POST]: [201, { ...SAVED, comment: null, commentStatus: 'NONE' }] })
     await userEvent.click(await screen.findByRole('radio', { name: '3 stars' }))
     await userEvent.click(screen.getByRole('button', { name: 'Submit review' }))
-    expect(await screen.findByText('Thank you for your rating!')).toBeInTheDocument()
+    expect(await screen.findByText('Thank you for your rating! You can also add a comment below.')).toBeInTheDocument()
     expect(postBody(fetchMock)).toEqual({ rating: 3, comment: null })
   })
 
@@ -81,7 +83,6 @@ describe('review form (SCRUM-42)', () => {
     await userEvent.click(await screen.findByRole('radio', { name: '2 stars' }))
     await userEvent.click(screen.getByRole('button', { name: 'Submit review' }))
     expect(await screen.findByText('You have already reviewed this product')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Submit review' })).not.toBeInTheDocument()
   })
 
   it('400: shows the field errors next to the fields', async () => {
@@ -101,5 +102,70 @@ describe('review form (SCRUM-42)', () => {
     await userEvent.click(await screen.findByRole('radio', { name: '4 stars' }))
     await userEvent.click(screen.getByRole('button', { name: 'Submit review' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Boom')
+  })
+
+  // SCRUM-58: rating and comment are separate steps (requirement 5).
+  describe('comment after the rating', () => {
+    const RATED = { ...SAVED, rating: 3, comment: null, commentStatus: null }
+    const putBody = (fetchMock) => JSON.parse(fetchMock.mock.calls.find(([, o]) => o.method === 'PUT')[1].body)
+
+    it('rate first, then add a comment that waits for approval', async () => {
+      const fetchMock = open(USER, {
+        [POST]: [201, RATED],
+        [PUT_COMMENT]: [200, { ...RATED, comment: 'Soft and warm', commentStatus: 'PENDING' }],
+      })
+      await userEvent.click(await screen.findByRole('radio', { name: '3 stars' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Submit review' }))
+
+      expect(await screen.findByRole('heading', { name: 'Add a comment' })).toBeInTheDocument()
+      expect(screen.getByText('You rated this product 3 out of 5.')).toBeInTheDocument()
+      expect(screen.getByText('2 ratings')).toBeInTheDocument()
+
+      await userEvent.type(screen.getByLabelText('Your comment'), 'Soft and warm')
+      await userEvent.click(screen.getByRole('button', { name: 'Submit comment' }))
+
+      expect(await screen.findByText('Comment waiting for approval')).toBeInTheDocument()
+      expect(putBody(fetchMock)).toEqual({ comment: 'Soft and warm' })
+      expect(screen.getByText('Soft and warm')).toBeInTheDocument()
+      expect(screen.getByText('Pending approval')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Submit comment' })).not.toBeInTheDocument()
+    })
+
+    it('a customer who rated earlier sees the comment form when the page opens', async () => {
+      open(USER, { [MINE]: [200, RATED] })
+
+      expect(await screen.findByRole('heading', { name: 'Add a comment' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Submit review' })).not.toBeInTheDocument()
+    })
+
+    it('needs some text before it sends a comment', async () => {
+      const fetchMock = open(USER, { [MINE]: [200, RATED] })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Submit comment' }))
+
+      expect(screen.getByText('Please write a comment')).toBeInTheDocument()
+      expect(fetchMock.mock.calls.some(([, o]) => o.method === 'PUT')).toBe(false)
+    })
+
+    it('a rejected comment can be written again', async () => {
+      open(USER, { [MINE]: [200, { ...RATED, comment: 'Bad', commentStatus: 'REJECTED' }] })
+
+      expect(await screen.findByText(/previous comment was not approved/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Submit comment' })).toBeInTheDocument()
+    })
+
+    it('a pending comment shows a note that stays, and no form', async () => {
+      open(USER, { [MINE]: [200, SAVED] })
+
+      expect(await screen.findByText('Comment waiting for approval')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Submit/ })).not.toBeInTheDocument()
+    })
+
+    it('an approved review says thank you, with no form', async () => {
+      open(USER, { [MINE]: [200, { ...SAVED, commentStatus: 'APPROVED' }] })
+
+      expect(await screen.findByText('You reviewed this product')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Submit/ })).not.toBeInTheDocument()
+    })
   })
 })

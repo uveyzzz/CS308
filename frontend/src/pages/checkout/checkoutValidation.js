@@ -58,6 +58,11 @@ export function validateCheckout(values, today = new Date()) {
     if (billing) errors.billingAddress = billing
   }
 
+  // Every invoice carries the customer's tax ID (SCRUM-59). Spaces are allowed while typing.
+  const taxId = onlyDigitsAndSpaces(values.taxId ?? '')
+  if (!taxId) errors.taxId = 'Tax ID is required'
+  else if (!/^[0-9]{10,11}$/.test(taxId)) errors.taxId = 'Tax ID must be 10 or 11 digits'
+
   if (!values.cardHolder.trim()) errors.cardHolder = 'Card holder name is required'
 
   const digits = cardDigits(values.cardNumber)
@@ -88,7 +93,13 @@ export function orderRequest(values, items) {
     shippingAddress,
     billingAddress: values.sameAsShipping ? shippingAddress : values.billingAddress.trim(),
     cardNumber: cardDigits(values.cardNumber),
+    taxId: onlyDigitsAndSpaces(values.taxId ?? ''),
   }
+}
+
+/** The tax ID as sent: spaces removed, anything else left for the check to reject. */
+function onlyDigitsAndSpaces(text) {
+  return text.replace(/\s/g, '')
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -184,6 +195,7 @@ export function formatCvvInput(raw) {
 export const FIELD_LABELS = {
   shippingAddress: 'Shipping address',
   billingAddress: 'Billing address',
+  taxId: 'Tax ID',
   cardHolder: 'Name on card',
   cardNumber: 'Card number',
   expiry: 'Expiry date',

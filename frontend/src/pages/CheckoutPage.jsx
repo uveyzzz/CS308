@@ -21,7 +21,7 @@ import './cart.css'
 import './checkout/checkout.css'
 
 // Field errors from the backend (400) that have a field on this form.
-const FORM_FIELDS = ['shippingAddress', 'billingAddress', 'cardNumber']
+const FORM_FIELDS = ['shippingAddress', 'billingAddress', 'taxId', 'cardNumber']
 
 /**
  * Checkout (SCRUM-37, requirements 4 and 15). Logged-out users never get here: ProtectedRoute
@@ -31,13 +31,15 @@ const FORM_FIELDS = ['shippingAddress', 'billingAddress', 'cardNumber']
  * 2. Shipping address, filled in from the profile's home address. Billing is "same as shipping"
  *    unless the profile has a different billing address (SCRUM-52): then it starts unticked and
  *    filled in. A change here is only for this order; the profile stays as it is.
- * 3. Card form. Only the card number is sent; expiry and CVV are only checked here (validation
+ * 3. Tax ID, required because every invoice carries it (SCRUM-59). Filled in from the profile;
+ *    the backend saves what is sent here to the profile for next time.
+ * 4. Card form. Only the card number is sent; expiry and CVV are only checked here (validation
  *    rules in checkoutValidation.js) and are never stored anywhere.
- * 4. POST /api/orders. The Pay button is disabled while it runs, so an order is never sent twice.
+ * 5. POST /api/orders. The Pay button is disabled while it runs, so an order is never sent twice.
  *    - 402 the bank declined: the bank's reason is shown and the cart is kept.
  *    - 409 not enough stock / 404 product no longer sold: the message names the product, the cart is kept.
  *    - 400 field errors are shown next to their fields.
- * 5. On success the cart is emptied and the invoice is shown (OrderConfirmation).
+ * 6. On success the cart is emptied and the invoice is shown (OrderConfirmation).
  */
 export default function CheckoutPage() {
   const { user } = useAuth()
@@ -48,6 +50,7 @@ export default function CheckoutPage() {
       shippingAddress: user.homeAddress ?? '',
       sameAsShipping,
       billingAddress: sameAsShipping ? '' : user.billingAddress,
+      taxId: user.taxId ?? '',
       cardHolder: user.fullName ?? '',
       cardNumber: '',
       expiry: '',
@@ -216,6 +219,16 @@ export default function CheckoutPage() {
                 onChange={change('billingAddress')}
               />
             )}
+            <FormField
+              label="Tax ID"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={14}
+              value={values.taxId}
+              error={fieldErrors.taxId}
+              onChange={change('taxId')}
+            />
+            <p className="checkout-hint">Required for your invoice: 10 or 11 digits. It is saved to your profile.</p>
           </fieldset>
 
           <fieldset>

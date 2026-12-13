@@ -63,6 +63,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/**").permitAll()
+                        // A customer's own review of a product, and a comment added to it later
+                        // (requirement 5). Above the next rules, which would let guests read it and
+                        // only product managers change it.
+                        .requestMatchers(HttpMethod.GET, "/api/products/*/reviews/mine").hasRole(Role.CUSTOMER.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/products/*/reviews/mine/comment").hasRole(Role.CUSTOMER.name())
                         // Guests can browse the catalog (requirement 4).
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**").permitAll()
                         // Reviews are posted by customers (requirement 5). This must stay above the

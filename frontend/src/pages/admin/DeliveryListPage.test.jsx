@@ -33,10 +33,9 @@ function backendNowAnswers(routes) {
   return mockApi({ 'GET /api/me': [200, MANAGER], ...routes })
 }
 
-/** The table row of a delivery, found by its Delivery ID cell. */
-async function rowOf(deliveryId) {
-  const cell = await screen.findByRole('cell', { name: `#${deliveryId}` })
-  return cell.closest('tr')
+/** The table row of an order: one row per order, with all its products. */
+function rowOf(orderId) {
+  return screen.findByRole('row', { name: `Order #${orderId}` })
 }
 
 describe('DeliveryListPage (SCRUM-40)', () => {
@@ -45,11 +44,11 @@ describe('DeliveryListPage (SCRUM-40)', () => {
 
     expect(await screen.findByRole('link', { name: 'Deliveries' })).toHaveClass('active')
 
-    const row = await rowOf(10)
+    const row = await rowOf(5)
     expect(within(row).getByText('#5')).toBeInTheDocument()
     expect(within(row).getByText('7')).toBeInTheDocument()
-    expect(within(row).getByText('Basic Tee')).toBeInTheDocument()
-    expect(within(row).getByText('M / Black · Product ID 3')).toBeInTheDocument()
+    expect(within(row).getByText('Basic Tee × 2')).toBeInTheDocument()
+    expect(within(row).getByText('M / Black · Product ID 3 · Delivery #10 · $50.00')).toBeInTheDocument()
     expect(within(row).getByText('2')).toBeInTheDocument()
     expect(within(row).getByText('$50.00')).toBeInTheDocument()
     expect(within(row).getByText('Tuzla, Istanbul')).toBeInTheDocument()
@@ -60,7 +59,7 @@ describe('DeliveryListPage (SCRUM-40)', () => {
 
   it('moves an order to the next status and loads the list again', async () => {
     openAsManager({ [OPEN]: [200, pageOf([TEE])] })
-    const row = await rowOf(10)
+    const row = await rowOf(5)
 
     const fetchSpy = backendNowAnswers({
       [`PATCH ${STATUS}`]: [200, { id: 5, status: 'IN_TRANSIT', deliveredAt: null }],
@@ -77,7 +76,7 @@ describe('DeliveryListPage (SCRUM-40)', () => {
 
   it('shows why the backend refused a change', async () => {
     openAsManager({ [OPEN]: [200, pageOf([{ ...TEE, status: 'IN_TRANSIT' }])] })
-    const row = await rowOf(10)
+    const row = await rowOf(5)
 
     backendNowAnswers({
       [`PATCH ${STATUS}`]: [409, { status: 409, message: 'This order was cancelled' }],
@@ -94,14 +93,14 @@ describe('DeliveryListPage (SCRUM-40)', () => {
       [OPEN]: [200, pageOf([TEE])],
       [DELIVERED]: [200, pageOf([{ ...TEE, deliveryId: 11, status: 'DELIVERED', completed: true }])],
     })
-    await rowOf(10)
+    await rowOf(5)
 
     await userEvent.click(screen.getByRole('button', { name: 'Delivered' }))
 
-    const row = await rowOf(11)
+    const row = await screen.findByText(/Delivery #11/).then((cell) => cell.closest('tr'))
     expect(within(row).getByText('Yes')).toBeInTheDocument()
     expect(within(row).queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('cell', { name: '#10' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Delivery #10/)).not.toBeInTheDocument()
   })
 
   it('pages through a long list', async () => {
@@ -109,11 +108,27 @@ describe('DeliveryListPage (SCRUM-40)', () => {
       [OPEN]: [200, pageOf([TEE], 2)],
       'GET /api/admin/products/deliveries?completed=false&page=1&size=20': [200, pageOf([{ ...TEE, deliveryId: 12 }], 2)],
     })
-    await rowOf(10)
+    await rowOf(5)
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
 
-    expect(await rowOf(12)).toBeInTheDocument()
+    expect(await screen.findByText(/Delivery #12/)).toBeInTheDocument()
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+  })
+
+  // TA feedback on the progress demo: one order with two products is one row with one button.
+  it('shows an order with several products as one row with one button', async () => {
+    const SOCKS = { ...TEE, deliveryId: 11, productId: 4, productName: 'Wool Socks', variantLabel: 'One size / Grey', quantity: 1, totalPrice: 12.5 }
+    const OTHER = { ...TEE, deliveryId: 12, orderId: 6, customerId: 8 }
+    openAsManager({ [OPEN]: [200, pageOf([TEE, SOCKS, OTHER])] })
+
+    const row = await rowOf(5)
+    expect(within(row).getByText('Basic Tee × 2')).toBeInTheDocument()
+    expect(within(row).getByText('Wool Socks × 1')).toBeInTheDocument()
+    expect(within(row).getByText('3')).toBeInTheDocument()
+    expect(within(row).getByText('$62.50')).toBeInTheDocument()
+    expect(within(row).getAllByRole('button')).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /Mark in transit/ })).toHaveLength(2)
+    expect(await rowOf(6)).toBeInTheDocument()
   })
 })

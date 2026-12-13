@@ -197,3 +197,16 @@
 .action-button:disabled { opacity: 0.5; cursor: default; }
 
 .admin-pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 24px; }
+
+/* The products of one order in the delivery list, one per line (TA feedback: one row per order). */
+.delivery-lines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-lines li {
+  display: grid;
+}
