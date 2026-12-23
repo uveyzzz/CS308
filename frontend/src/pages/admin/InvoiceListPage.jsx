@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchSalesInvoices } from '../../api/sales'
 import FormField from '../../components/FormField'
 import { checkDayRange, daysBefore, isDay, toDay } from '../../utils/dates'
@@ -85,8 +85,13 @@ export default function InvoiceListPage() {
     setParams({ from: nextFrom, to: nextTo })
   }
 
+  /** The address of a page of this range: ?from=…&to=…, plus &page=… after the first page. */
+  function listParams(pageNumber) {
+    return { from, to, ...(pageNumber > 1 ? { page: String(pageNumber) } : {}) }
+  }
+
   function goTo(next) {
-    setParams({ from, to, ...(next > 1 ? { page: String(next) } : {}) })
+    setParams(listParams(next))
   }
 
   // The old rows stay on screen while the next page loads, so the table does not jump.
@@ -137,7 +142,16 @@ export default function InvoiceListPage() {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.invoiceId} aria-label={`Invoice ${row.invoiceNumber}`}>
-                  <td className="nowrap">{row.invoiceNumber}</td>
+                  <td className="nowrap">
+                    {/* The list's dates and page go along, so the invoice page can link back to them. */}
+                    <Link
+                      to={`/admin/sales/invoices/${row.invoiceId}`}
+                      state={{ listSearch: `?${new URLSearchParams(listParams(page))}` }}
+                      aria-label={`Open invoice ${row.invoiceNumber}`}
+                    >
+                      {row.invoiceNumber}
+                    </Link>
+                  </td>
                   <td className="nowrap">{ISSUED_AT.format(new Date(row.issuedAt))}</td>
                   <td>
                     <span>{row.customerName}</span>

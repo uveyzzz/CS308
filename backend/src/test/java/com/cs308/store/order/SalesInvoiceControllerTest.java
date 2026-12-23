@@ -1,12 +1,15 @@
 package com.cs308.store.order;
 
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -26,11 +30,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.cs308.store.auth.JwtService;
 import com.cs308.store.common.FieldValidationException;
+import com.cs308.store.common.NotFoundException;
 import com.cs308.store.common.PageResponse;
 import com.cs308.store.config.SecurityConfig;
 import com.cs308.store.user.Role;
 
-/** SCRUM-63: who may list invoices and the JSON the sales manager's page reads. */
+/** SCRUM-63 and SCRUM-68: who may read invoices and what the sales manager's pages receive. */
 @WebMvcTest(SalesInvoiceController.class)
 @Import(SecurityConfig.class)
 @MockitoBean(types = JwtService.class)
@@ -43,6 +48,9 @@ class SalesInvoiceControllerTest {
 
     @MockitoBean
     private SalesInvoiceService salesInvoiceService;
+
+    @MockitoBean
+    private InvoiceService invoiceService;
 
     private static RequestPostProcessor loggedIn(Role role) {
         return authentication(new UsernamePasswordAuthenticationToken(2L, null,
@@ -94,5 +102,57 @@ class SalesInvoiceControllerTest {
     void guestGets401() throws Exception {
         mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // SCRUM-68: one invoice and its PDF.
+
+    @Test
+    void salesManagerOpensAnyInvoiceAsJson() throws Exception {
+        given(invoiceService.getForSalesManager(3L)).willReturn(new InvoiceResponse(3L, "INV-2026-000042",
+                Instant.parse("2026-12-05T09:30:00Z"), 42L, "Ali Veli", "ali@test.com", "12345678901",
+                "Kadikoy, Istanbul", "Tuzla, Istanbul", "1111",
+                List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"),
+                        new BigDecimal("159.80"))),
+                new BigDecimal("159.80")));
+
+        mockMvc.perform(get(LIST + "/3").with(loggedIn(Role.SALES_MANAGER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invoiceNumber").value("INV-2026-000042"))
+                .andExpect(jsonPath("$.customerName").value("Ali Veli"))
+                .andExpect(jsonPath("$.customerTaxId").value("12345678901"))
+                .andExpect(jsonPath("$.lines[0].productName").value("Basic Tee"))
+                .andExpect(jsonPath("$.totalAmount").value(159.80));
+    }
+
+    @Test
+    void salesManagerGetsThePdfToShowInTheBrowser() throws Exception {
+        given(invoiceService.pdfForSalesManager(3L))
+                .willReturn(new InvoiceService.InvoicePdf("INV-2026-000042.pdf", new byte[] { 37, 80, 68, 70 }));
+
+        mockMvc.perform(get(LIST + "/3/pdf").with(loggedIn(Role.SALES_MANAGER)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"INV-2026-000042.pdf\""))
+                .andExpect(content().bytes(new byte[] { 37, 80, 68, 70 }));
+    }
+
+    @Test
+    void anUnknownInvoiceIs404() throws Exception {
+        given(invoiceService.getForSalesManager(999L)).willThrow(new NotFoundException("Invoice not found"));
+
+        mockMvc.perform(get(LIST + "/999").with(loggedIn(Role.SALES_MANAGER)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Invoice not found"));
+    }
+
+    @Test
+    void onlySalesManagersOpenAnInvoiceOrItsPdf() throws Exception {
+        for (Role role : List.of(Role.CUSTOMER, Role.PRODUCT_MANAGER, Role.SUPPORT_AGENT)) {
+            mockMvc.perform(get(LIST + "/3").with(loggedIn(role))).andExpect(status().isForbidden());
+            mockMvc.perform(get(LIST + "/3/pdf").with(loggedIn(role))).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get(LIST + "/3/pdf")).andExpect(status().isUnauthorized());
+        verify(invoiceService, never()).getForSalesManager(anyLong());
+        verify(invoiceService, never()).pdfForSalesManager(anyLong());
     }
 }

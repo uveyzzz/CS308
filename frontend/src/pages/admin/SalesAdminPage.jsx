@@ -3,7 +3,8 @@ import './admin.css'
 
 /**
  * The sales manager's area. Like product management, each job is a tab with its own address:
- *   /admin/sales/invoices  invoices in a date range (SCRUM-63)
+ *   /admin/sales/invoices     invoices in a date range (SCRUM-63)
+ *   /admin/sales/invoices/3   one invoice, its PDF and printing (SCRUM-68)
  */
 export default function SalesAdminPage() {
   return (

@@ -6,6 +6,7 @@ import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
 import AdminPage from './pages/AdminPage'
 import DeliveryListPage from './pages/admin/DeliveryListPage'
+import InvoiceDetailPage from './pages/admin/InvoiceDetailPage'
 import InvoiceListPage from './pages/admin/InvoiceListPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
@@ -61,6 +62,7 @@ export default function App() {
                   <Route path={path} element={<SalesAdminPage />}>
                     <Route index element={<Navigate to="invoices" replace />} />
                     <Route path="invoices" element={<InvoiceListPage />} />
+                    <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />
