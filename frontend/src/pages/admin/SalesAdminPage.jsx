@@ -1,0 +1,18 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import './admin.css'
+
+/**
+ * The sales manager's area. Like product management, each job is a tab with its own address:
+ *   /admin/sales/invoices  invoices in a date range (SCRUM-63)
+ */
+export default function SalesAdminPage() {
+  return (
+    <section className="admin-area">
+      <h1>Sales management</h1>
+      <nav className="admin-tabs" aria-label="Sales management">
+        <NavLink to="invoices">Invoices</NavLink>
+      </nav>
+      <Outlet />
+    </section>
+  )
+}

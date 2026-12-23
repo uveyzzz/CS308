@@ -210,3 +210,10 @@
 .delivery-lines li {
   display: grid;
 }
+
+/* Invoices tab of sales management (SCRUM-63): the date range above the list. */
+.date-range { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 12px; }
+.date-range .form-field { min-width: 170px; margin: 0; }
+.date-range .action-button { margin-top: 31px; }
+@media (max-width: 599px) { .date-range .action-button { margin-top: 0; } }
+.status--cancelled { background: color-mix(in srgb, var(--muted) 14%, var(--surface)); color: var(--muted); }
