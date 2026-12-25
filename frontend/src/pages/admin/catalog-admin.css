@@ -1,0 +1,83 @@
+/* Products and Categories tabs of product management (SCRUM-65). Tables reuse admin.css. */
+
+.catalog-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.catalog-form h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.catalog-form .form-field {
+  margin: 0;
+}
+
+.catalog-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+}
+
+/* The category form fits on one line on wide screens. */
+.catalog-form-inline {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+}
+
+.variant-rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+}
+
+.variant-rows legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.variant-rows > .action-button {
+  justify-self: start;
+}
+
+.variant-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(90px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.catalog-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.status--active {
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok);
+}
+
+.status--removed {
+  background: color-mix(in srgb, var(--muted) 14%, var(--surface));
+  color: var(--muted);
+}
+
+.row-removed td {
+  color: var(--muted);
+}
+
+@media (max-width: 599px) {
+  .variant-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

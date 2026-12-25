@@ -138,6 +138,14 @@ public class Product {
         return active;
     }
 
+    /**
+     * Removes the product from the shop (SCRUM-65). The row stays: past orders, invoices and
+     * reviews still point to it, so it is hidden instead of deleted.
+     */
+    public void deactivate() {
+        this.active = false;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
