@@ -5,6 +5,8 @@ import CartProvider from './cart/CartProvider'
 import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
 import AdminPage from './pages/AdminPage'
+import CatalogCategoriesPage from './pages/admin/CatalogCategoriesPage'
+import CatalogProductsPage from './pages/admin/CatalogProductsPage'
 import DeliveryListPage from './pages/admin/DeliveryListPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
@@ -53,6 +55,8 @@ export default function App() {
                     <Route index element={<Navigate to="comments" replace />} />
                     <Route path="comments" element={<ReviewModerationPage />} />
                     <Route path="deliveries" element={<DeliveryListPage />} />
+                    <Route path="catalog" element={<CatalogProductsPage />} />
+                    <Route path="categories" element={<CatalogCategoriesPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />

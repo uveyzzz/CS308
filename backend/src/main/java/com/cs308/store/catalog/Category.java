@@ -51,6 +51,12 @@ public class Category {
         this.active = true;
     }
 
+    /** A category the product manager adds (SCRUM-65), with the text shown on its page. */
+    public Category(String name, String slug, Category parent, String description) {
+        this(name, slug, parent);
+        this.description = description;
+    }
+
     public Long getId() {
         return id;
     }
@@ -73,5 +79,10 @@ public class Category {
 
     public boolean isActive() {
         return active;
+    }
+
+    /** Hides the category from the shop (SCRUM-65). Kept as a row, like a removed product. */
+    public void deactivate() {
+        this.active = false;
     }
 }
