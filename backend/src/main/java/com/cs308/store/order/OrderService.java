@@ -14,13 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.cs308.store.catalog.OrderableVariant;
+import com.cs308.store.catalog.ProductVariant;
 import com.cs308.store.catalog.ProductVariantRepository;
 import com.cs308.store.common.ConflictException;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.payment.PaymentGateway;
 import com.cs308.store.user.UserRepository;
 
-/** Placing an order (requirements 3, 4, 18; SCRUM-26). */
+/** Placing an order (requirements 3, 4, 18; SCRUM-26) and cancelling it (requirement 14; SCRUM-61). */
 @Service
 public class OrderService {
 
@@ -117,6 +118,55 @@ public class OrderService {
         events.publishEvent(new InvoiceIssuedEvent(userId, order.getId()));
 
         return OrderResponse.from(order, items, invoice);
+    }
+
+    /**
+     * Cancels the customer's own order and undoes what placing it did to the catalog, all in one
+     * transaction.
+     *
+     * 1. Lock the order row. DeliveryService locks the same row, so if a product manager ships the
+     *    order at the same moment, one of the two waits and then sees the new status. A double click
+     *    on "Cancel order" cannot give the stock back twice for the same reason.
+     * 2. Only a PROCESSING order can be cancelled, anything else is a 409.
+     * 3. Give the stock back per variant, then lower the sales count per product. Both go in
+     *    ascending id order, the same order place() uses, so the two cannot deadlock.
+     *
+     * The order, its lines and its invoice stay in the database as a record.
+     *
+     * @param userId always the id from the token. Another customer's order answers 404, so nobody
+     *               can find out which order numbers exist.
+     */
+    @Transactional
+    public OrderStatusResponse cancel(long userId, long orderId) {
+        Order order = orders.findWithLockByIdAndUserId(orderId, userId)
+                .orElseThrow(() -> new NotFoundException("Order not found"));
+        if (!order.isCancellable()) {
+            throw new ConflictException(whyNotCancellable(order.getStatus()));
+        }
+
+        SortedMap<Long, Integer> quantities = new TreeMap<>();
+        for (OrderItem item : orderItems.findByOrderId(orderId)) {
+            quantities.merge(item.getVariantId(), item.getQuantity(), Integer::sum);
+        }
+        // An order line keeps the variant but not the product, and sales are counted per product.
+        SortedMap<Long, Integer> soldPerProduct = new TreeMap<>();
+        for (ProductVariant variant : variants.findAllById(quantities.keySet())) {
+            soldPerProduct.merge(variant.getProductId(), quantities.get(variant.getId()), Integer::sum);
+        }
+
+        order.cancel();
+        quantities.forEach(variants::increaseStock);
+        soldPerProduct.forEach(variants::decreaseSalesCount);
+        return OrderStatusResponse.from(order);
+    }
+
+    /** The customer reads this message on the order history page. */
+    private static String whyNotCancellable(OrderStatus status) {
+        return switch (status) {
+            case CANCELLED -> "This order is already cancelled";
+            case DELIVERED -> "This order was already delivered, so it cannot be cancelled";
+            default -> "This order is already on its way, so it cannot be cancelled";
+        };
     }
 
     /** Adds up lines that name the same variant. A TreeMap keeps the variant ids in ascending order. */

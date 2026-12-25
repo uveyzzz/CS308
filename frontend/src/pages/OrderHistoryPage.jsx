@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { downloadInvoicePdf, fetchMyOrders } from '../api/orders'
+import { cancelOrder, downloadInvoicePdf, fetchMyOrders } from '../api/orders'
 import { formatPrice } from '../utils/money'
 import './orders.css'
 
@@ -49,29 +49,80 @@ function InvoiceLink({ orderId, invoiceNumber }) {
 }
 
 /**
+ * "Cancel order" with a confirm step (SCRUM-61). The first click only asks, because a cancelled
+ * order cannot be brought back. "Keep order" gets the focus, so pressing Enter twice is harmless.
+ */
+function CancelOrder({ orderId, busy, onCancel }) {
+  const [asking, setAsking] = useState(false)
+
+  if (!asking) {
+    return (
+      <button type="button" className="order-cancel-button" onClick={() => setAsking(true)}>
+        Cancel order
+      </button>
+    )
+  }
+  return (
+    <div className="order-cancel-confirm" role="group" aria-label={`Cancel order #${orderId}?`}>
+      <span>Cancel this order? This cannot be undone.</span>
+      <button type="button" className="order-cancel-button" disabled={busy} onClick={onCancel}>
+        {busy ? 'Cancelling…' : 'Yes, cancel it'}
+      </button>
+      <button type="button" className="link-button" autoFocus disabled={busy} onClick={() => setAsking(false)}>
+        Keep order
+      </button>
+    </div>
+  )
+}
+
+/**
  * The customer's past orders and where each one is (requirement 3, SCRUM-39). Newest first,
  * one card per order with its lines. The status comes from the backend, so a change made by a
- * product manager shows up the next time the page loads.
+ * product manager shows up the next time the page loads. An order that is still processing can be
+ * cancelled here (SCRUM-61).
  */
 export default function OrderHistoryPage() {
   const [page, setPage] = useState(0)
-  const [state, setState] = useState({ page: null, orders: [], totalPages: 1, error: null })
+  // Raised after every cancel attempt, so the list is loaded again.
+  const [reloads, setReloads] = useState(0)
+  const [state, setState] = useState({ key: null, orders: [], totalPages: 1, error: null })
+  const [cancellingId, setCancellingId] = useState(null)
+  // The result of the last cancel, shown on that order's card: { orderId, kind, text }
+  const [notice, setNotice] = useState(null)
+
+  const key = `${page}:${reloads}`
 
   useEffect(() => {
     let cancelled = false
     fetchMyOrders({ page })
       .then((data) => {
-        if (!cancelled) setState({ page, orders: data.content ?? [], totalPages: data.totalPages ?? 1, error: null })
+        if (!cancelled) setState({ key, orders: data.content ?? [], totalPages: data.totalPages ?? 1, error: null })
       })
       .catch((error) => {
-        if (!cancelled) setState({ page, orders: [], totalPages: 1, error: error.message })
+        if (!cancelled) setState({ key, orders: [], totalPages: 1, error: error.message })
       })
     return () => {
       cancelled = true
     }
-  }, [page])
+  }, [key, page])
 
-  const loading = state.page !== page
+  async function cancel(orderId) {
+    setCancellingId(orderId)
+    setNotice(null)
+    try {
+      await cancelOrder(orderId)
+      setNotice({ orderId, kind: 'success', text: 'Your order was cancelled.' })
+    } catch (error) {
+      setNotice({ orderId, kind: 'error', text: `Could not cancel the order: ${error.message}` })
+    } finally {
+      setCancellingId(null)
+      // Reload either way: after a 409 the order has probably been shipped in the meantime.
+      setReloads((n) => n + 1)
+    }
+  }
+
+  // The old cards stay on screen while the list loads again, so the page does not jump.
+  const loading = state.key !== key
   const { orders, totalPages, error } = state
 
   return (
@@ -137,6 +188,22 @@ export default function OrderHistoryPage() {
                     Total <strong>{formatPrice(order.totalAmount)}</strong>
                   </span>
                 </footer>
+
+                {order.status === 'PROCESSING' && (
+                  <CancelOrder
+                    orderId={order.id}
+                    busy={cancellingId === order.id}
+                    onCancel={() => cancel(order.id)}
+                  />
+                )}
+                {notice?.orderId === order.id && (
+                  <p
+                    role={notice.kind === 'error' ? 'alert' : 'status'}
+                    className={notice.kind === 'error' ? 'form-error' : 'order-notice'}
+                  >
+                    {notice.text}
+                  </p>
+                )}
               </article>
             </li>
           ))}

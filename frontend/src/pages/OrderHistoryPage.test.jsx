@@ -199,4 +199,82 @@ describe('OrderHistoryPage', () => {
       expect(saved).toEqual([])
     })
   })
+
+  // SCRUM-61: an order can be cancelled until it leaves the store.
+  describe('cancel order', () => {
+    const CANCEL_ROUTE = 'POST /api/orders/12/cancel'
+
+    /** Order #12 is PROCESSING at first, then laterStatus once the cancel request has been sent. */
+    function mockCancel(cancelResponse, laterStatus) {
+      const routes = { 'GET /api/me': [200, USER], [FIRST_PAGE]: page([NEW_ORDER]), [CANCEL_ROUTE]: cancelResponse }
+      const fetchSpy = mockApi(routes)
+      const answer = fetchSpy.getMockImplementation()
+      let sent = false
+      fetchSpy.mockImplementation(async (path, options) => {
+        if (options.method === 'POST') sent = true
+        if (sent && `GET ${path}` === FIRST_PAGE) {
+          const [status, body] = page([{ ...NEW_ORDER, status: laterStatus }])
+          return new Response(JSON.stringify(body), { status })
+        }
+        return answer(path, options)
+      })
+      return fetchSpy
+    }
+
+    function cancelRequests(fetchSpy) {
+      return fetchSpy.mock.calls.filter(([, options]) => options.method === 'POST')
+    }
+
+    it('is offered only while the order is processing', async () => {
+      const others = ['IN_TRANSIT', 'DELIVERED', 'CANCELLED'].map((status, i) => ({ ...NEW_ORDER, id: 20 + i, status }))
+      mockApi({ 'GET /api/me': [200, USER], [FIRST_PAGE]: page([NEW_ORDER, ...others]) })
+      renderApp('/account/orders')
+
+      const processing = await screen.findByRole('article', { name: 'Order #12' })
+      expect(within(processing).getByRole('button', { name: 'Cancel order' })).toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: 'Cancel order' })).toHaveLength(1)
+    })
+
+    it('asks first and sends nothing when the customer keeps the order', async () => {
+      const fetchSpy = mockApi({ 'GET /api/me': [200, USER], [FIRST_PAGE]: page([NEW_ORDER]) })
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      await user.click(await screen.findByRole('button', { name: 'Cancel order' }))
+      expect(screen.getByText('Cancel this order? This cannot be undone.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Keep order' })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'Keep order' }))
+
+      expect(screen.getByRole('button', { name: 'Cancel order' })).toBeInTheDocument()
+      expect(cancelRequests(fetchSpy)).toEqual([])
+    })
+
+    it('shows the order as cancelled after the customer confirms', async () => {
+      const fetchSpy = mockCancel([200, { id: 12, status: 'CANCELLED', deliveredAt: null }], 'CANCELLED')
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      await user.click(await screen.findByRole('button', { name: 'Cancel order' }))
+      await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+
+      expect(await screen.findByText('Cancelled')).toHaveClass('order-status--cancelled')
+      expect(within(orderCard(12)).getByRole('status')).toHaveTextContent('Your order was cancelled.')
+      expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
+      expect(cancelRequests(fetchSpy)).toHaveLength(1)
+    })
+
+    it('says why and shows the new status when the order was shipped in the meantime', async () => {
+      const message = 'This order is already on its way, so it cannot be cancelled'
+      mockCancel([409, { status: 409, message }], 'IN_TRANSIT')
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      await user.click(await screen.findByRole('button', { name: 'Cancel order' }))
+      await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+
+      expect(await screen.findByText('In transit')).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent(`Could not cancel the order: ${message}`)
+      expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()
+    })
+  })
 })
