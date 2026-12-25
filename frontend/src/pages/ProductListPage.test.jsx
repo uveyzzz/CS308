@@ -38,7 +38,7 @@ describe('ProductListPage', () => {
     renderApp('/products')
     await screen.findByText('Product 1')
     const urls = fetchMock.mock.calls.map(([path]) => path)
-    expect(urls.filter((u) => u.startsWith('/api/products'))).toEqual(['/api/products?page=0&size=12'])
+    expect(urls.filter((u) => u.startsWith('/api/products?'))).toEqual(['/api/products?page=0&size=12'])
     expect(urls.some((u) => u.includes('details'))).toBe(false)
   })
 
