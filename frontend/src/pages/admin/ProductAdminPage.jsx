@@ -6,6 +6,8 @@ import './admin.css'
  * linked to and the browser's back button works:
  *   /admin/products/comments    comment approval (SCRUM-43)
  *   /admin/products/deliveries  delivery list and order status (SCRUM-40)
+ *   /admin/products/catalog     add and remove products (SCRUM-65)
+ *   /admin/products/categories  add and remove categories (SCRUM-65)
  */
 export default function ProductAdminPage() {
   return (
@@ -14,6 +16,8 @@ export default function ProductAdminPage() {
       <nav className="admin-tabs" aria-label="Product management">
         <NavLink to="comments">Comments</NavLink>
         <NavLink to="deliveries">Deliveries</NavLink>
+        <NavLink to="catalog">Products</NavLink>
+        <NavLink to="categories">Categories</NavLink>
       </nav>
       <Outlet />
     </section>

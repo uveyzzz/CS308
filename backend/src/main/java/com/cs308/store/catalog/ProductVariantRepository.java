@@ -48,6 +48,10 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     int increaseSalesCount(@Param("productId") Long productId, @Param("quantity") int quantity);
 
 
+    /**
+     * Puts the items of a cancelled order back in stock (SCRUM-61). The database adds to the current
+     * value in one statement, so an order placed at the same time cannot be overwritten.
+     */
     @Modifying
     @Query(value = """
             UPDATE product_variants
@@ -57,6 +61,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     int increaseStock(@Param("id") Long id, @Param("quantity") int quantity);
 
 
+    /** Takes a cancelled order's items off the product's sales count again, never below 0 (SCRUM-61). */
     @Modifying
     @Query(value = """
             UPDATE products

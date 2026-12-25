@@ -57,6 +57,17 @@ public class ProductDetails {
         this.distributorName = distributorName;
     }
 
+    /** Every field, for a product the product manager adds (SCRUM-65). The optional ones may be null. */
+    public ProductDetails(Long productId, String description, String model, String serialNumber,
+            String material, String careInstructions, String fit, String warrantyStatus,
+            String distributorName, String distributorContact) {
+        this(productId, description, model, serialNumber, warrantyStatus, distributorName);
+        this.material = material;
+        this.careInstructions = careInstructions;
+        this.fit = fit;
+        this.distributorContact = distributorContact;
+    }
+
     public Long getProductId() {
         return productId;
     }

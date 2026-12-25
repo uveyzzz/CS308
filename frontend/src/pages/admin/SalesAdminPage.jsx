@@ -5,6 +5,7 @@ import './admin.css'
  * The sales manager's area. Like product management, each job is a tab with its own address:
  *   /admin/sales/invoices     invoices in a date range (SCRUM-63)
  *   /admin/sales/invoices/3   one invoice, its PDF and printing (SCRUM-68)
+ *   /admin/sales/prices       prices and discounts (SCRUM-62)
  */
 export default function SalesAdminPage() {
   return (
@@ -12,6 +13,7 @@ export default function SalesAdminPage() {
       <h1>Sales management</h1>
       <nav className="admin-tabs" aria-label="Sales management">
         <NavLink to="invoices">Invoices</NavLink>
+        <NavLink to="prices">Prices</NavLink>
       </nav>
       <Outlet />
     </section>

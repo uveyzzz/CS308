@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.cs308.store.auth.JwtService;
 import com.cs308.store.common.ConflictException;
+import com.cs308.store.common.NotFoundException;
 import com.cs308.store.config.SecurityConfig;
 import com.cs308.store.payment.PaymentDeclinedException;
 import com.cs308.store.user.Role;
@@ -154,5 +155,46 @@ class OrderControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.taxId").value("Tax ID must be 10 or 11 digits"));
         verify(orderService, never()).place(anyLong(), any());
+    }
+
+    /** SCRUM-61: the user id comes from the token, the order id from the path. */
+    @Test
+    void customerCancelsTheirOwnOrder() throws Exception {
+        given(orderService.cancel(USER_ID, 5L)).willReturn(new OrderStatusResponse(5L, OrderStatus.CANCELLED, null));
+
+        mockMvc.perform(post("/api/orders/5/cancel").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancellingAnOrderInTransitBecomesA409() throws Exception {
+        given(orderService.cancel(USER_ID, 5L)).willThrow(new ConflictException("This order is already on its way"));
+
+        mockMvc.perform(post("/api/orders/5/cancel").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This order is already on its way"));
+    }
+
+    @Test
+    void cancellingAnUnknownOrderBecomesA404() throws Exception {
+        given(orderService.cancel(USER_ID, 99L)).willThrow(new NotFoundException("Order not found"));
+
+        mockMvc.perform(post("/api/orders/99/cancel").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void guestCannotCancelOrders() throws Exception {
+        mockMvc.perform(post("/api/orders/5/cancel")).andExpect(status().isUnauthorized());
+        verify(orderService, never()).cancel(anyLong(), anyLong());
+    }
+
+    @Test
+    void staffCannotCancelOrders() throws Exception {
+        mockMvc.perform(post("/api/orders/5/cancel").with(loggedIn(Role.PRODUCT_MANAGER)))
+                .andExpect(status().isForbidden());
+        verify(orderService, never()).cancel(anyLong(), anyLong());
     }
 }

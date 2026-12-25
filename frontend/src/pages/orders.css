@@ -111,6 +111,41 @@
   cursor: progress;
 }
 
+/* Cancel order (SCRUM-61): an outlined button, so it stays quieter than the main actions. */
+.order-cancel-button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 1px solid var(--red);
+  border-radius: 999px;
+  background: none;
+  color: var(--red);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-cancel-button:hover {
+  background: var(--red-soft);
+  color: var(--red-deep);
+}
+
+.order-cancel-button:disabled {
+  opacity: 0.45;
+  cursor: progress;
+}
+
+.order-cancel-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.order-notice {
+  margin: 0;
+  color: var(--ok);
+  font-weight: 600;
+}
+
 .order-line {
   display: flex;
   justify-content: space-between;
