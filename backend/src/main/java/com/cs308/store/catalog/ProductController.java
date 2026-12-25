@@ -1,5 +1,7 @@
 package com.cs308.store.catalog;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,13 +26,26 @@ public class ProductController {
 
     /**
      * GET /api/products?page=0&size=12 (page is zero-based), optionally &category=women,
+     * &sizes=S,M &colors=Black &minPrice=100 &maxPrice=500,
      * &sort=newest|price_asc|price_desc|popular and &q=gömlek (search in name and description)
      */
     @GetMapping
     public PageResponse<ProductSummary> list(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size, @RequestParam(required = false) String category,
-            @RequestParam(required = false) String sort, @RequestParam(required = false) String q) {
-        return productService.list(page, size, category, ProductSort.fromParam(sort), q);
+            @RequestParam(required = false) String sort, @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<String> sizes, @RequestParam(required = false) List<String> colors,
+            @RequestParam(required = false) String minPrice, @RequestParam(required = false) String maxPrice) {
+        ProductFilters filters = ProductFilters.of(sizes, colors, minPrice, maxPrice);
+        if (filters.isEmpty()) {
+            return productService.list(page, size, category, ProductSort.fromParam(sort), q);
+        }
+        return productService.list(page, size, category, ProductSort.fromParam(sort), q, filters);
+    }
+
+    /** GET /api/products/filters?category=women: the sizes and colours to offer. */
+    @GetMapping("/filters")
+    public FilterOptions filters(@RequestParam(required = false) String category) {
+        return productService.filterOptions(category);
     }
 
     /** GET /api/products/basic-tee-black */

@@ -1,3 +1,5 @@
+import { filterParams } from './filters'
+
 /** Sort options for product lists (SCRUM-20). The values are the ones the backend accepts. */
 export const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
@@ -23,10 +25,10 @@ export function apiSort(sort) {
  * The URL query of a list page. Page 1 and the default sort are left out to keep links short.
  * Building the whole query here means changing the page never drops the sort (or the search).
  */
-export function listParams({ page = 1, sort = DEFAULT_SORT, q } = {}) {
+export function listParams({ page = 1, sort = DEFAULT_SORT, q, filters } = {}) {
   const params = {}
   if (q) params.q = q
   if (page > 1) params.page = String(page)
   if (sort !== DEFAULT_SORT) params.sort = sort
-  return params
+  return { ...params, ...filterParams(filters) }
 }

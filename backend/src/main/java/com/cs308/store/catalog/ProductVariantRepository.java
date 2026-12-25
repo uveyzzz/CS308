@@ -77,4 +77,13 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             WHERE id = :productId
             """, nativeQuery = true)
     int decreaseSalesCount(@Param("productId") Long productId, @Param("quantity") int quantity);
+
+    /** [size, colour] pairs of active products. */
+    @Query("SELECT DISTINCT v.size, v.color FROM ProductVariant v, Product p "
+            + "WHERE p.id = v.productId AND p.active = true")
+    List<Object[]> findOptions();
+
+    @Query("SELECT DISTINCT v.size, v.color FROM ProductVariant v, Product p "
+            + "WHERE p.id = v.productId AND p.active = true AND p.category.id IN :categoryIds")
+    List<Object[]> findOptionsInCategories(@Param("categoryIds") Collection<Long> categoryIds);
 }

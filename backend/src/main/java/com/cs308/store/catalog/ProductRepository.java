@@ -1,5 +1,6 @@
 package com.cs308.store.catalog;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -26,6 +27,27 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                     AND lower(cast(function('translate', d.description, 'ÇĞİIÖŞÜı', 'çğiiöşüi') as String))
                         LIKE :pattern ESCAPE '!'))
             """;
+
+    /**
+     * Size and colour must match the same variant: "M + Navy" means a navy M exists.
+     * No parameter is ever null; unused filters are switched off by the any/all flags.
+     */
+    String FILTER_MATCH = """
+            (:allCategories = true OR p.category.id IN :categoryIds)
+            AND p.finalPrice >= :minPrice AND p.finalPrice <= :maxPrice
+            AND ((:anySize = true AND :anyColor = true) OR EXISTS (SELECT v FROM ProductVariant v
+                WHERE v.productId = p.id
+                AND (:anySize = true OR v.size IN :sizes)
+                AND (:anyColor = true OR v.color IN :colors)))
+            AND """;
+
+    @Query(value = "SELECT p FROM Product p WHERE " + FILTER_MATCH + " " + SEARCH_MATCH,
+            countQuery = "SELECT count(p) FROM Product p WHERE " + FILTER_MATCH + " " + SEARCH_MATCH)
+    Page<Product> filter(@Param("pattern") String pattern,
+            @Param("allCategories") boolean allCategories, @Param("categoryIds") Collection<Long> categoryIds,
+            @Param("anySize") boolean anySize, @Param("sizes") Collection<String> sizes,
+            @Param("anyColor") boolean anyColor, @Param("colors") Collection<String> colors,
+            @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice, Pageable pageable);
 
     /** Deactivated products are hidden from customers. */
     Page<Product> findByActiveTrue(Pageable pageable);
