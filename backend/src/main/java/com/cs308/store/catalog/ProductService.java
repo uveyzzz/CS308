@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.common.PageResponse;
 
+/** Read side of the catalog: what guests and customers see. Changing the catalog is not done here. */
 @Service
 @Transactional(readOnly = true)
 public class ProductService {
@@ -24,6 +25,7 @@ public class ProductService {
     private static final BigDecimal NO_MAX_PRICE = new BigDecimal("9999999999.99");
     private static final List<String> LETTER_SIZES = List.of("XS", "S", "M", "L", "XL", "XXL");
 
+    /** Used when the request does not choose a sort. */
     static final Sort DEFAULT_SORT = ProductSort.NEWEST.toSort();
 
     private final ProductRepository products;
@@ -47,7 +49,13 @@ public class ProductService {
         return list(page, size, categorySlug, sort, null);
     }
 
-
+    /**
+     * @param categorySlug null or blank lists every product; otherwise only that category and
+     *                     its subcategories. An unknown category is a 404, not an empty list.
+     * @param sort         the order chosen by the user (SCRUM-20); null means newest first.
+     * @param search       what the user typed in the search bar (SCRUM-19). Matches the name or the
+     *                     description, ignoring case. null or blank means no search.
+     */
     public PageResponse<ProductSummary> list(int page, int size, String categorySlug, ProductSort sort,
             String search) {
         Pageable pageable = pageRequest(page, size, sort);
@@ -66,6 +74,7 @@ public class ProductService {
         return PageResponse.from(result, ProductSummary::from);
     }
 
+    /** List with size, colour and price filters, combined with category, search and sort (SCRUM-21). */
     public PageResponse<ProductSummary> list(int page, int size, String categorySlug, ProductSort sort,
             String search, ProductFilters filters) {
         if (filters.isEmpty()) {
@@ -96,6 +105,7 @@ public class ProductService {
         return new FilterOptions(sizes, colors);
     }
 
+    /** XS..XXL in wearing order; other sizes (shoe numbers, ONE) come after. */
     private static int sizeRank(String size) {
         int rank = LETTER_SIZES.indexOf(size);
         return rank < 0 ? LETTER_SIZES.size() : rank;
@@ -117,6 +127,7 @@ public class ProductService {
         return pageRequest(page, size, ProductSort.NEWEST);
     }
 
+    /** Out-of-range values are clamped instead of rejected, so a hand-typed URL still works. */
     static Pageable pageRequest(int page, int size, ProductSort sort) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);

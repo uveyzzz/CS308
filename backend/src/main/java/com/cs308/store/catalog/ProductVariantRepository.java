@@ -12,6 +12,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     List<ProductVariant> findByProductIdOrderByIdAsc(Long productId);
 
+    /** Price, cost and names of the given variants in one query, for placing an order (SCRUM-26). */
     @Query(value = """
             SELECT v.id                                      AS "variantId",
                    p.id                                      AS "productId",
@@ -29,7 +30,13 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             """, nativeQuery = true)
     List<OrderableVariant> findOrderable(@Param("ids") Collection<Long> ids);
 
-
+    /**
+     * Takes quantity items out of stock in one statement, only if that many are left (requirements 3, 18).
+     * The database checks and changes the row in one step, so two customers buying the last item
+     * at the same time cannot both succeed: the second one updates 0 rows.
+     *
+     * @return 1 if the stock was decreased, 0 if there was not enough
+     */
     @Modifying
     @Query(value = """
             UPDATE product_variants
@@ -38,7 +45,10 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             """, nativeQuery = true)
     int decreaseStock(@Param("id") Long id, @Param("quantity") int quantity);
 
-
+    /**
+     * Adds the quantity sold to the product's sales count, which the "Popular" sort uses
+     * (requirement 7, SCRUM-47). Called inside the order's transaction, so a failed order undoes it.
+     */
     @Modifying
     @Query(value = """
             UPDATE products
@@ -46,7 +56,6 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             WHERE id = :productId
             """, nativeQuery = true)
     int increaseSalesCount(@Param("productId") Long productId, @Param("quantity") int quantity);
-
 
     /**
      * Puts the items of a cancelled order back in stock (SCRUM-61). The database adds to the current
@@ -60,7 +69,6 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             """, nativeQuery = true)
     int increaseStock(@Param("id") Long id, @Param("quantity") int quantity);
 
-
     /** Takes a cancelled order's items off the product's sales count again, never below 0 (SCRUM-61). */
     @Modifying
     @Query(value = """
@@ -70,6 +78,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             """, nativeQuery = true)
     int decreaseSalesCount(@Param("productId") Long productId, @Param("quantity") int quantity);
 
+    /** [size, colour] pairs of active products. */
     @Query("SELECT DISTINCT v.size, v.color FROM ProductVariant v, Product p "
             + "WHERE p.id = v.productId AND p.active = true")
     List<Object[]> findOptions();

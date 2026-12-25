@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.cs308.store.common.PageResponse;
 
+/**
+ * Public catalog endpoints. SecurityConfig lets anyone GET /api/products/**, so guests can
+ * browse without an account (requirement 4).
+ */
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
@@ -20,7 +24,11 @@ public class ProductController {
         this.productService = productService;
     }
 
-
+    /**
+     * GET /api/products?page=0&size=12 (page is zero-based), optionally &category=women,
+     * &sizes=S,M &colors=Black &minPrice=100 &maxPrice=500,
+     * &sort=newest|price_asc|price_desc|popular and &q=gömlek (search in name and description)
+     */
     @GetMapping
     public PageResponse<ProductSummary> list(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size, @RequestParam(required = false) String category,
@@ -34,11 +42,13 @@ public class ProductController {
         return productService.list(page, size, category, ProductSort.fromParam(sort), q, filters);
     }
 
+    /** GET /api/products/filters?category=women: the sizes and colours to offer. */
     @GetMapping("/filters")
     public FilterOptions filters(@RequestParam(required = false) String category) {
         return productService.filterOptions(category);
     }
 
+    /** GET /api/products/basic-tee-black */
     @GetMapping("/{slug}")
     public ProductDetailResponse get(@PathVariable String slug) {
         return productService.getBySlug(slug);

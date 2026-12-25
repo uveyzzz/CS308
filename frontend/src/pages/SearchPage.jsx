@@ -10,6 +10,11 @@ import { filterParams, filtersFromParams } from '../utils/filters'
 import { apiSort, listParams, sortFromParams } from '../utils/productSort'
 import './products.css'
 
+/**
+ * /search?q=gömlek lists the products whose name or description contains the text (SCRUM-19).
+ * Out-of-stock products are listed too, with their badge (requirement 7). The search, the sort
+ * and the page all live in the URL, so a refresh or a shared link shows the same results.
+ */
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
@@ -46,6 +51,7 @@ export default function SearchPage() {
     )
   }
 
+  // Results belong to one search, page and sort; until they arrive we show skeletons.
   const loading = state.key !== key
   const { items, totalPages, error } = state
 

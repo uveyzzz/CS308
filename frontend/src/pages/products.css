@@ -1,10 +1,14 @@
+/* Product cards, lists and the product page. Uses the design tokens from index.css. */
+
+/* ---------- Grid and cards ---------- */
+
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 
-
+/* Next to the catalog sidebar there is room for three. */
 .catalog .product-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -30,6 +34,7 @@ a.product-card:hover {
   box-shadow: var(--shadow-raised);
 }
 
+/* Photos sit on a light grey backdrop; "multiply" lets white photo backgrounds take its colour. */
 .product-card-image {
   position: relative;
   aspect-ratio: 1 / 1.05;
@@ -53,6 +58,7 @@ a.product-card:hover {
   transform: scale(1.04);
 }
 
+/* Sold-out products stay visible and searchable (requirement 7) but look faded. */
 .product-card:has(.stock-badge-out) .product-card-image img {
   filter: grayscale(0.8);
   opacity: 0.6;
@@ -75,6 +81,7 @@ a.product-card:hover {
   justify-content: center;
 }
 
+/* Units sold: the number the "Most popular" sort orders by. */
 .product-card-sold {
   margin: -4px 0 0;
   color: var(--muted);
@@ -84,6 +91,8 @@ a.product-card:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* Stock: only what needs attention is shown on the picture. "In stock" stays in the page for
+   screen readers but is not drawn; low stock is a yellow badge, sold out a dark one. */
 .stock-badge {
   position: absolute;
   left: 50%;
@@ -114,7 +123,8 @@ a.product-card:hover {
   color: var(--surface);
 }
 
-
+/* Price: an outlined pill with a bag icon. With a discount the crossed-out original sits to
+   its left and the price turns red. */
 .product-price {
   display: inline-flex;
   align-items: center;
@@ -159,6 +169,7 @@ a.product-card:hover {
   font-weight: 500;
 }
 
+/* Rating: a small white pill in the picture's top-right corner. */
 .product-card .product-rating {
   position: absolute;
   top: 20px;
@@ -178,6 +189,7 @@ a.product-card:hover {
   color: #f5a524;
 }
 
+/* ---------- Loading skeletons ---------- */
 
 .skeleton {
   border-radius: 8px;
@@ -201,6 +213,7 @@ a.product-card:hover {
   }
 }
 
+/* ---------- List pages: toolbar and sort ---------- */
 
 .list-toolbar {
   display: flex;
@@ -242,6 +255,7 @@ a.product-card:hover {
   border-color: var(--ink);
 }
 
+/* ---------- Product page ---------- */
 
 .product-detail {
   display: grid;
@@ -260,6 +274,7 @@ a.product-card:hover {
   box-shadow: var(--shadow-card);
 }
 
+/* The grey backdrop behind the main photo, like on the cards. */
 .product-gallery::before {
   content: '';
   position: absolute;
@@ -321,6 +336,7 @@ a.product-card:hover {
   line-height: 0.95;
 }
 
+/* The price on the product page is a tilted ticket, like on the home page. */
 .product-price-large {
   margin: 4px 0 22px 8px;
   padding: 8px 26px;
@@ -400,6 +416,7 @@ a.product-card:hover {
   color: var(--surface);
 }
 
+/* A size or colour with no stock: dashed and crossed out. */
 .option-chip:disabled {
   border-style: dashed;
   color: var(--muted);
@@ -496,6 +513,7 @@ a.product-card:hover {
   font-weight: 650;
 }
 
+/* ---------- Smaller screens ---------- */
 
 @media (max-width: 1199px) {
   .product-grid {
@@ -530,6 +548,7 @@ a.product-card:hover {
   }
 }
 
+/* Units sold, under the price on the product page. */
 .product-sold {
   margin: -8px 0 18px;
   color: var(--muted);
