@@ -25,6 +25,8 @@ export function mockApi(routes = {}) {
     'GET /api/products?page=0&size=4&sort=popular': [200, { content: [], totalPages: 0 }],
     // A logged-in customer's cart is loaded from the backend.
     'GET /api/cart': [200, []],
+    // So is the wishlist.
+    'GET /api/wishlist': [200, []],
     ...routes,
   }
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, { method }) => {

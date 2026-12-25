@@ -5,6 +5,7 @@ import { useCart } from '../cart/cartContext'
 import ProductDetailsSection from '../components/ProductDetailsSection'
 import QuantityInput from '../components/QuantityInput'
 import ReviewsSection from '../components/ReviewsSection'
+import WishlistButton from '../components/WishlistButton'
 import { formatPrice } from '../utils/money'
 import { formatSold } from '../utils/sales'
 import './products.css'
@@ -184,6 +185,8 @@ export default function ProductDetailPage() {
             >
               {addState === 'busy' ? 'Adding…' : addState === 'done' ? 'Added ✓' : 'Add to cart'}
             </button>
+            {/* key: an error message of one product does not stay on the next. */}
+            <WishlistButton key={product.id} product={product} className="wishlist-on-page" />
           </div>
         </div>
       </div>
