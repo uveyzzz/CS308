@@ -5,7 +5,9 @@ import { fetchProducts, PAGE_SIZE } from '../api/products'
 import CatalogSidebar from '../components/CatalogSidebar'
 import ProductCard from '../components/ProductCard'
 import ProductCardSkeleton from '../components/ProductCardSkeleton'
+import ProductFilters from '../components/ProductFilters'
 import SortSelect from '../components/SortSelect'
+import { filterParams, filtersFromParams } from '../utils/filters'
 import { apiSort, listParams, sortFromParams } from '../utils/productSort'
 import '../components/categories.css'
 import './products.css'
@@ -19,12 +21,14 @@ export default function CategoryPage() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
   const sort = sortFromParams(params)
-  const key = `${slug}:${page}:${sort}`
+  const filters = filtersFromParams(params)
+  const filterKey = new URLSearchParams(filterParams(filters)).toString()
+  const key = `${slug}:${page}:${sort}:${filterKey}`
   const [state, setState] = useState({ key: null, category: null, items: [], totalPages: 1, error: null })
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchCategory(slug), fetchProducts(page, PAGE_SIZE, { category: slug, sort: apiSort(sort) })])
+    Promise.all([fetchCategory(slug), fetchProducts(page, PAGE_SIZE, { category: slug, sort: apiSort(sort), ...filtersFromParams(new URLSearchParams(filterKey)) })])
       .then(([category, products]) => {
         if (cancelled) return
         setState({ key, category, items: products.content ?? [], totalPages: products.totalPages ?? 1, error: null })
@@ -36,7 +40,7 @@ export default function CategoryPage() {
     return () => {
       cancelled = true
     }
-  }, [key, slug, page, sort])
+  }, [key, slug, page, sort, filterKey])
 
   // Results belong to one category, page and sort; until they arrive we show skeletons.
   const loading = state.key !== key
@@ -55,7 +59,9 @@ export default function CategoryPage() {
 
   return (
     <div className="catalog">
-      <CatalogSidebar />
+      <CatalogSidebar>
+        <ProductFilters category={slug} value={filters} onChange={(next) => setParams(listParams({ sort, filters: next }))} />
+      </CatalogSidebar>
       <section className="catalog-main">
         {category && (
           <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -78,7 +84,7 @@ export default function CategoryPage() {
 
         <div className="list-toolbar">
           <h1>{category?.name ?? 'Products'}</h1>
-          <SortSelect value={sort} onChange={(next) => setParams(listParams({ page: 1, sort: next }))} />
+          <SortSelect value={sort} onChange={(next) => setParams(listParams({ page: 1, sort: next, filters }))} />
         </div>
         {error && <p role="alert" className="form-error">Could not load this category: {error.message}</p>}
 
@@ -93,9 +99,11 @@ export default function CategoryPage() {
         )}
 
         {!loading && !error && items.length === 0 && (
+          filterKey ? <p>No products match these filters.</p> : (
           <p>
             No products in this category yet. <Link to="/products">See all products</Link>
           </p>
+          )
         )}
 
         <div className="product-grid" aria-busy={loading}>
@@ -106,13 +114,13 @@ export default function CategoryPage() {
 
         {!loading && totalPages > 1 && (
           <nav className="pagination" aria-label="Pagination">
-            <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ page: page - 1, sort }))}>
+            <button type="button" disabled={page <= 1} onClick={() => setParams(listParams({ page: page - 1, sort, filters }))}>
               Previous
             </button>
             <span>
               Page {page} of {totalPages}
             </span>
-            <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ page: page + 1, sort }))}>
+            <button type="button" disabled={page >= totalPages} onClick={() => setParams(listParams({ page: page + 1, sort, filters }))}>
               Next
             </button>
           </nav>

@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { fetchCategoryTree } from '../api/categories'
 
-/**
- * Left column of the catalog pages (all products, a category, search results): every
- * category with its subcategories, the current one highlighted. It is the natural place
- * for the size, colour and price filters of SCRUM-21 later.
- * Left out when the categories cannot be loaded; the page then uses the full width.
- */
-export default function CatalogSidebar() {
+export default function CatalogSidebar({ children }) {
   const [tree, setTree] = useState([])
 
   useEffect(() => {
@@ -25,11 +19,12 @@ export default function CatalogSidebar() {
     }
   }, [])
 
-  if (tree.length === 0) return null
+  if (tree.length === 0 && !children) return null
 
   return (
     <aside className="catalog-sidebar" aria-label="Browse categories">
-      <section className="sidebar-card">
+      {children}
+      {tree.length > 0 && <section className="sidebar-card">
         <h2>Categories</h2>
         <ul className="sidebar-tree">
           <li>
@@ -52,7 +47,7 @@ export default function CatalogSidebar() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </aside>
   )
 }
