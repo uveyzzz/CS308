@@ -10,6 +10,7 @@ import CatalogProductsPage from './pages/admin/CatalogProductsPage'
 import DeliveryListPage from './pages/admin/DeliveryListPage'
 import InvoiceDetailPage from './pages/admin/InvoiceDetailPage'
 import InvoiceListPage from './pages/admin/InvoiceListPage'
+import PricingPage from './pages/admin/PricingPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import SalesAdminPage from './pages/admin/SalesAdminPage'
@@ -67,6 +68,7 @@ export default function App() {
                     <Route index element={<Navigate to="invoices" replace />} />
                     <Route path="invoices" element={<InvoiceListPage />} />
                     <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
+                    <Route path="prices" element={<PricingPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />
