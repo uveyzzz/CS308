@@ -20,4 +20,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findWithLockById(Long id);
+
+    /**
+     * The same lock, but only for the customer's own order (SCRUM-61). Someone else's order is
+     * simply not found, and its row is not locked.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Order> findWithLockByIdAndUserId(Long id, Long userId);
 }

@@ -106,6 +106,20 @@ public class Order {
         }
     }
 
+    /**
+     * Cancels the order (requirement 14, SCRUM-61). There is no way back from CANCELLED.
+     *
+     * @throws IllegalStateException if the order has already left the store. OrderService checks this
+     *                               first and answers 409, so this is only a safety net.
+     */
+    public void cancel() {
+        if (!isCancellable()) {
+            throw new IllegalStateException("An order in " + status + " cannot be cancelled");
+        }
+        this.status = OrderStatus.CANCELLED;
+        this.updatedAt = Instant.now();
+    }
+
     public Long getId() {
         return id;
     }

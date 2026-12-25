@@ -75,6 +75,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/products/*/reviews").hasRole(Role.CUSTOMER.name())
                         // Only customers place orders; staff accounts cannot buy (requirements 4, 10).
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(Role.CUSTOMER.name())
+                        // A customer cancels their own order (requirement 14, SCRUM-61).
+                        .requestMatchers(HttpMethod.POST, "/api/orders/*/cancel").hasRole(Role.CUSTOMER.name())
                         // Customers read their own orders (requirement 3, SCRUM-39). Which orders is
                         // decided by the user id in the token, never by the request.
                         .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole(Role.CUSTOMER.name())

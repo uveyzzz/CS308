@@ -35,6 +35,14 @@ export function fetchMyOrders({ page = 0, size = ORDER_PAGE_SIZE } = {}) {
 }
 
 /**
+ * Cancels the customer's own order (SCRUM-61). Answers { id, status, deliveredAt }.
+ * Errors: 404 not the customer's order, 409 no longer processing (the message says why).
+ */
+export function cancelOrder(orderId) {
+  return apiFetch(`/api/orders/${orderId}/cancel`, { method: 'POST' })
+}
+
+/**
  * Downloads the order's invoice PDF (SCRUM-36) as INV-....pdf. The PDF endpoint needs the login
  * token, which a plain link cannot send, so the file is fetched first and then saved.
  */

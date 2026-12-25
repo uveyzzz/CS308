@@ -39,6 +39,26 @@ class OrderTest {
     }
 
     @Test
+    void cancellingMovesAProcessingOrderToCancelled() {
+        Order order = orderWithCard("4242");
+
+        order.cancel();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(order.isCancellable()).isFalse();
+        assertThat(order.getDeliveredAt()).isNull();
+    }
+
+    @Test
+    void orderThatLeftTheStoreCannotBeCancelled() {
+        Order order = orderWithCard("4242");
+        order.advanceTo(OrderStatus.IN_TRANSIT);
+
+        assertThatThrownBy(order::cancel).isInstanceOf(IllegalStateException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.IN_TRANSIT);
+    }
+
+    @Test
     void keepsOnlyTheLastFourDigits() {
         assertThat(orderWithCard("0042").getCardLast4()).isEqualTo("0042");
     }
