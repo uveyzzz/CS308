@@ -26,6 +26,8 @@ import ProductListPage from './pages/ProductListPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import SearchPage from './pages/SearchPage'
+import WishlistPage from './pages/WishlistPage'
+import WishlistProvider from './wishlist/WishlistProvider'
 
 // Routes live here. Add a page as <Route path="products" element={<ProductListPage />} />
 // Pages that need a login go inside the ProtectedRoute block.
@@ -34,7 +36,7 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <Routes>
-          <Route element={<Layout />}>
+          <Route element={<WishlistProvider><Layout /></WishlistProvider>}>
             <Route index element={<HomePage />} />
             <Route path="products" element={<ProductListPage />} />
             <Route path="product/:slug" element={<ProductDetailPage />} />
@@ -47,9 +49,10 @@ export default function App() {
               <Route path="account/profile" element={<ProfilePage />} />
               <Route path="checkout" element={<CheckoutPage />} />
             </Route>
-            {/* Only customers have orders; staff accounts cannot buy (SCRUM-39). */}
+            {/* Only customers have orders and a wishlist; staff accounts cannot buy (SCRUM-39, SCRUM-64). */}
             <Route element={<ProtectedRoute roles={['CUSTOMER']} />}>
               <Route path="account/orders" element={<OrderHistoryPage />} />
+              <Route path="account/wishlist" element={<WishlistPage />} />
             </Route>
             {ADMIN_AREAS.map(({ role, path, label }) => (
               <Route key={path} element={<ProtectedRoute roles={[role]} />}>

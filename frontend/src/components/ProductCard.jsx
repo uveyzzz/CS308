@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatPrice } from '../utils/money'
 import { formatSold } from '../utils/sales'
 import QuickAdd from './QuickAdd'
+import WishlistButton from './WishlistButton'
 
 const LOW_STOCK = 5
 
@@ -19,8 +20,8 @@ export default function ProductCard({ product }) {
   const rated = Number(rating) > 0
   const sold = formatSold(salesCount)
 
-  // The quick add button sits next to the link, not inside it: a button inside a link is not
-  // valid HTML, and a click on it would also open the product page (SCRUM-48).
+  // The quick add and wishlist buttons sit next to the link, not inside it: a button inside a link
+  // is not valid HTML, and a click on it would also open the product page (SCRUM-48).
   return (
     <div className="product-card-shell">
       <Link to={`/product/${slug}`} className="product-card" aria-label={name}>
@@ -49,6 +50,7 @@ export default function ProductCard({ product }) {
         {sold && <p className="product-card-sold">{sold}</p>}
       </Link>
       <QuickAdd product={product} />
+      <WishlistButton product={product} className="wishlist-on-card" />
     </div>
   )
 }
