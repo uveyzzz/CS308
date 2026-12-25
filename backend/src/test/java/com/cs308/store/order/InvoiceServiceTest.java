@@ -132,6 +132,58 @@ class InvoiceServiceTest {
         assertThat(pdf.content()).containsExactly(1, 2, 3);
     }
 
+    // SCRUM-68: the sales manager opens any invoice by its id.
+
+    private static final long INVOICE_ID = 3L;
+
+    private void invoiceHasId() {
+        Invoice invoice = invoices.findByOrderId(ORDER_ID).orElseThrow();
+        ReflectionTestUtils.setField(invoice, "id", INVOICE_ID);
+        given(invoices.findById(INVOICE_ID)).willReturn(Optional.of(invoice));
+    }
+
+    @Test
+    void salesManagerSeesAnyInvoiceWithTheCustomerWhoPlacedTheOrder() {
+        invoiceHasId();
+
+        InvoiceResponse invoice = service.getForSalesManager(INVOICE_ID);
+
+        assertThat(invoice.invoiceId()).isEqualTo(INVOICE_ID);
+        assertThat(invoice.invoiceNumber()).isEqualTo("INV-2026-000042");
+        assertThat(invoice.orderId()).isEqualTo(ORDER_ID);
+        assertThat(invoice.customerName()).isEqualTo("Ali Veli");
+        assertThat(invoice.customerEmail()).isEqualTo("ali@test.com");
+        assertThat(invoice.lines()).hasSize(2);
+        assertThat(invoice.totalAmount()).isEqualByComparingTo("279.80");
+    }
+
+    @Test
+    void salesManagerGetsTheSameInvoiceAsTheCustomer() {
+        invoiceHasId();
+
+        assertThat(service.getForSalesManager(INVOICE_ID)).isEqualTo(service.getForCustomer(OWNER, ORDER_ID));
+    }
+
+    @Test
+    void anUnknownInvoiceIdIsNotFoundAndNoPdfIsMade() {
+        given(invoices.findById(999L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getForSalesManager(999L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.pdfForSalesManager(999L)).isInstanceOf(NotFoundException.class);
+        verify(pdfRenderer, never()).render(any());
+    }
+
+    @Test
+    void salesManagersPdfIsNamedAfterTheInvoiceNumber() {
+        invoiceHasId();
+        given(pdfRenderer.render(any())).willReturn(new byte[] { 1, 2, 3 });
+
+        InvoiceService.InvoicePdf pdf = service.pdfForSalesManager(INVOICE_ID);
+
+        assertThat(pdf.fileName()).isEqualTo("INV-2026-000042.pdf");
+        assertThat(pdf.content()).containsExactly(1, 2, 3);
+    }
+
     private static String catchMessage(Runnable call) {
         try {
             call.run();

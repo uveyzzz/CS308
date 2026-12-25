@@ -6,8 +6,11 @@ import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
 import AdminPage from './pages/AdminPage'
 import DeliveryListPage from './pages/admin/DeliveryListPage'
+import InvoiceDetailPage from './pages/admin/InvoiceDetailPage'
+import InvoiceListPage from './pages/admin/InvoiceListPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
+import SalesAdminPage from './pages/admin/SalesAdminPage'
 import CartPage from './pages/CartPage'
 import CategoryPage from './pages/CategoryPage'
 import CheckoutPage from './pages/CheckoutPage'
@@ -53,6 +56,13 @@ export default function App() {
                     <Route index element={<Navigate to="comments" replace />} />
                     <Route path="comments" element={<ReviewModerationPage />} />
                     <Route path="deliveries" element={<DeliveryListPage />} />
+                  </Route>
+                ) : role === 'SALES_MANAGER' ? (
+                  // The sales manager's area, also one tab per job (see SalesAdminPage).
+                  <Route path={path} element={<SalesAdminPage />}>
+                    <Route index element={<Navigate to="invoices" replace />} />
+                    <Route path="invoices" element={<InvoiceListPage />} />
+                    <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />

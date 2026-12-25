@@ -210,3 +210,27 @@
 .delivery-lines li {
   display: grid;
 }
+
+/* Invoices tab of sales management (SCRUM-63): the date range above the list. */
+.date-range { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 12px; }
+.date-range .form-field { min-width: 170px; margin: 0; }
+.date-range .action-button { margin-top: 31px; }
+@media (max-width: 599px) { .date-range .action-button { margin-top: 0; } }
+.status--cancelled { background: color-mix(in srgb, var(--muted) 14%, var(--surface)); color: var(--muted); }
+
+/* One invoice for the sales manager (SCRUM-68). */
+.invoice-page { display: grid; gap: 16px; max-width: 820px; }
+.invoice-back { justify-self: start; font-weight: 700; }
+.invoice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/*
+ * Printing an invoice prints only the invoice: the header, the tabs and the buttons stay off the
+ * paper. Scoped with :has(), so printing any other page is not affected.
+ */
+@media print {
+  body:has(.invoice-printable) * { visibility: hidden; }
+  body:has(.invoice-printable) .invoice-printable,
+  body:has(.invoice-printable) .invoice-printable * { visibility: visible; }
+  body:has(.invoice-printable) .invoice-printable .invoice-actions { display: none; }
+  .invoice-printable { position: absolute; top: 0; left: 0; width: 100%; padding: 0; box-shadow: none; }
+}
