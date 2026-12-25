@@ -234,3 +234,25 @@
   body:has(.invoice-printable) .invoice-printable .invoice-actions { display: none; }
   .invoice-printable { position: absolute; top: 0; left: 0; width: 100%; padding: 0; box-shadow: none; }
 }
+
+/* Prices and discounts tab of sales management (SCRUM-62). */
+.pricing-search input,
+.pricing-discount input,
+.pricing-price input {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  font: inherit;
+}
+.pricing-search input { width: min(300px, 100%); min-width: 240px; }
+.pricing-discount { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pricing-discount label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; }
+.pricing-discount input { width: 80px; }
+.pricing-price { display: flex; align-items: center; gap: 8px; }
+.pricing-price input { width: 100px; font-variant-numeric: tabular-nums; }
+.pricing-product { display: flex; align-items: center; gap: 12px; min-width: 200px; font-weight: 650; }
+.pricing-product img { width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--image); object-fit: cover; }
+.pricing-table td { vertical-align: middle; }
+.pricing-table tr.is-selected td { background: color-mix(in srgb, var(--sun) 12%, var(--surface)); }
+.pricing-table strong { display: block; }

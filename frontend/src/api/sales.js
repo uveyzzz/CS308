@@ -33,3 +33,28 @@ export async function downloadSalesInvoicePdf(invoiceId, invoiceNumber) {
   const pdf = await apiFetchFile(`/api/admin/sales/invoices/${invoiceId}/pdf`)
   saveBlob(pdf, `${invoiceNumber}.pdf`)
 }
+
+// Prices and discounts (SCRUM-62). A row looks like
+// { id, name, slug, categoryName, price, discountRate, finalPrice, totalStock, imageUrl }
+// discountRate is in % (0 means no discount); finalPrice is what customers pay.
+
+/** Every product customers can see, by name. */
+export function fetchPricingProducts() {
+  return apiFetch('/api/admin/sales/products')
+}
+
+/**
+ * A new price for one product; its discount stays. Returns the updated row.
+ * Errors: 400 with fieldErrors.price, 404 when the product was removed.
+ */
+export function changeProductPrice(productId, price) {
+  return apiFetch(`/api/admin/sales/products/${productId}/price`, { method: 'PATCH', body: { price } })
+}
+
+/**
+ * The same discount rate (%) on all given products; 0 removes the discount. Returns the updated rows.
+ * Errors: 400 with fieldErrors.discountRate or fieldErrors.productIds, 404 when a product was removed.
+ */
+export function applyDiscount(productIds, discountRate) {
+  return apiFetch('/api/admin/sales/products/discount', { method: 'POST', body: { productIds, discountRate } })
+}
