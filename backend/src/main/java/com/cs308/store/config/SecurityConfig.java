@@ -63,6 +63,10 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/**").permitAll()
+                        // Live chat (requirement 13): guests have no login, so ChatService checks each
+                        // caller itself (token or X-Chat-Token). The WebSocket handshake is checked by
+                        // ChatSocketInterceptor. The agent's side is under /api/admin/support below.
+                        .requestMatchers("/api/chat/**", "/ws").permitAll()
                         // A customer's own review of a product, and a comment added to it later
                         // (requirement 5). Above the next rules, which would let guests read it and
                         // only product managers change it.
@@ -132,7 +136,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // X-Chat-Token: a guest's chat (requirement 13).
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Chat-Token"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
