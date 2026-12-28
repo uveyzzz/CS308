@@ -1,6 +1,7 @@
 package com.cs308.store.order;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -21,6 +22,9 @@ import jakarta.persistence.Table;
 @Entity(name = "CustomerOrder")
 @Table(name = "orders")
 public class Order {
+
+    /** Products can be returned this many days after the purchase (requirement 16). */
+    static final int RETURN_DAYS = 30;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -118,6 +122,15 @@ public class Order {
         }
         this.status = OrderStatus.CANCELLED;
         this.updatedAt = Instant.now();
+    }
+
+    /**
+     * True if products of this order can be returned at the given time (requirement 16, SCRUM-66):
+     * it is delivered and was placed at most 30 days ago. The days count from the purchase, not from
+     * the delivery.
+     */
+    public boolean isReturnable(Instant now) {
+        return status == OrderStatus.DELIVERED && !now.isAfter(createdAt.plus(Duration.ofDays(RETURN_DAYS)));
     }
 
     public Long getId() {

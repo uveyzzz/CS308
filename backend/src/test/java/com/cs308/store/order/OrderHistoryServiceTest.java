@@ -31,6 +31,7 @@ class OrderHistoryServiceTest {
     private OrderRepository orders;
     private OrderItemRepository orderItems;
     private InvoiceRepository invoices;
+    private ReturnRequestRepository returns;
     private OrderHistoryService service;
 
     @BeforeEach
@@ -38,7 +39,8 @@ class OrderHistoryServiceTest {
         orders = mock(OrderRepository.class);
         orderItems = mock(OrderItemRepository.class);
         invoices = mock(InvoiceRepository.class);
-        service = new OrderHistoryService(orders, orderItems, invoices);
+        returns = mock(ReturnRequestRepository.class);
+        service = new OrderHistoryService(orders, orderItems, invoices, returns);
     }
 
     private static Order order(long id, String total, OrderStatus status) {
@@ -108,6 +110,28 @@ class OrderHistoryServiceTest {
         PageResponse<OrderSummary> page = service.mine(CUSTOMER, 0, 10);
 
         assertThat(page.content()).extracting(OrderSummary::invoiceNumber).containsExactly("INV-2026-000002", null);
+    }
+
+    /** SCRUM-66: the page shows the return button and the returns from these two fields. */
+    @Test
+    void eachLineSaysWhatCanStillBeReturned() {
+        Order delivered = order(2L, "300.00", OrderStatus.DELIVERED);
+        Order processing = order(1L, "150.00", OrderStatus.PROCESSING);
+        OrderItem socks = line(12L, 2L, "Socks", 3, "50.00");
+        given(orders.findByUserId(eq(CUSTOMER), any(Pageable.class)))
+                .willReturn(new PageImpl<>(List.of(delivered, processing), PageRequest.of(0, 10), 2));
+        given(orderItems.findByOrderIdInOrderByIdAsc(any()))
+                .willReturn(List.of(line(10L, 1L, "Basic Tee", 1, "150.00"), socks));
+        given(returns.findByOrderItemIdInOrderByIdAsc(List.of(10L, 12L)))
+                .willReturn(List.of(new ReturnRequest(socks, 1, null)));
+
+        PageResponse<OrderSummary> page = service.mine(CUSTOMER, 0, 10);
+
+        OrderSummary.Line deliveredLine = page.content().get(0).items().get(0);
+        assertThat(deliveredLine.orderItemId()).isEqualTo(12L);
+        assertThat(deliveredLine.returnableQuantity()).isEqualTo(2);
+        assertThat(deliveredLine.returns()).extracting(ReturnSummary::status).containsExactly(ReturnStatus.REQUESTED);
+        assertThat(page.content().get(1).items().get(0).returnableQuantity()).isZero();
     }
 
     @Test

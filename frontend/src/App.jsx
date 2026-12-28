@@ -12,6 +12,7 @@ import InvoiceDetailPage from './pages/admin/InvoiceDetailPage'
 import InvoiceListPage from './pages/admin/InvoiceListPage'
 import PricingPage from './pages/admin/PricingPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
+import ReturnsPage from './pages/admin/ReturnsPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import SalesAdminPage from './pages/admin/SalesAdminPage'
 import CartPage from './pages/CartPage'
@@ -72,6 +73,7 @@ export default function App() {
                     <Route path="invoices" element={<InvoiceListPage />} />
                     <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
                     <Route path="prices" element={<PricingPage />} />
+                    <Route path="returns" element={<ReturnsPage />} />
                   </Route>
                 ) : (
                   <Route path={path} element={<AdminPage title={label} />} />

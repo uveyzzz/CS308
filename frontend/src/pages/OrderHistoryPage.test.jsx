@@ -277,4 +277,74 @@ describe('OrderHistoryPage', () => {
       expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()
     })
   })
+
+  // SCRUM-66: products of a delivered order can be returned; the backend says how many.
+  describe('return a product', () => {
+    const LINE = { ...OLD_ORDER.items[0], orderItemId: 9, quantity: 3, lineTotal: 450, returnableQuantity: 2, returns: [] }
+    const DELIVERED = { ...OLD_ORDER, items: [LINE] }
+    const RETURN_ROUTE = 'POST /api/orders/4/returns'
+
+    async function openForm(user) {
+      await user.click(await screen.findByRole('button', { name: 'Return Basic Tee' }))
+      return screen.getByRole('form', { name: 'Return Basic Tee' })
+    }
+
+    it('is offered only when the backend says something can be returned', async () => {
+      mockApi({ 'GET /api/me': [200, USER], [FIRST_PAGE]: page([DELIVERED, NEW_ORDER]) })
+      renderApp('/account/orders')
+
+      expect(await screen.findByRole('button', { name: 'Return Basic Tee' })).toBeInTheDocument()
+      expect(within(orderCard(12)).queryByRole('button', { name: /^Return/ })).not.toBeInTheDocument()
+    })
+
+    it('sends the chosen quantity and reason, and shows the refund first', async () => {
+      const fetchSpy = mockApi({
+        'GET /api/me': [200, USER],
+        [FIRST_PAGE]: page([DELIVERED]),
+        [RETURN_ROUTE]: [201, { id: 3, status: 'REQUESTED' }],
+      })
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      const form = await openForm(user)
+      expect(within(form).getAllByRole('option').map((o) => o.textContent)).toEqual(['1', '2'])
+      await user.selectOptions(within(form).getByLabelText('Quantity'), '2')
+      expect(within(form).getByText(/You will get \$300\.00 back/)).toBeInTheDocument()
+      await user.type(within(form).getByLabelText('Reason (optional)'), 'Too small')
+      await user.click(within(form).getByRole('button', { name: 'Request return' }))
+
+      await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Return Basic Tee' })).not.toBeInTheDocument())
+      const [, options] = fetchSpy.mock.calls.find(([path]) => path === '/api/orders/4/returns')
+      expect(JSON.parse(options.body)).toEqual({ orderItemId: 9, quantity: 2, reason: 'Too small' })
+      // The list is loaded again to show the new return.
+      expect(fetchSpy.mock.calls.filter(([path]) => path.startsWith('/api/orders/mine')).length).toBe(2)
+    })
+
+    it('says why when the return is refused', async () => {
+      const message = 'Products can be returned within 30 days of the purchase'
+      mockApi({ 'GET /api/me': [200, USER], [FIRST_PAGE]: page([DELIVERED]), [RETURN_ROUTE]: [409, { status: 409, message }] })
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      await user.click(within(await openForm(user)).getByRole('button', { name: 'Request return' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    })
+
+    it('shows where each return is', async () => {
+      const returns = [
+        { id: 1, quantity: 1, status: 'REFUNDED', refundAmount: 150 },
+        { id: 2, quantity: 2, status: 'APPROVED', refundAmount: 300 },
+      ]
+      mockApi({
+        'GET /api/me': [200, USER],
+        [FIRST_PAGE]: page([{ ...DELIVERED, items: [{ ...LINE, returnableQuantity: 0, returns }] }]),
+      })
+      renderApp('/account/orders')
+
+      expect(await screen.findByText('1 × Refunded ($150.00)')).toBeInTheDocument()
+      expect(screen.getByText('2 × Return approved, please send the product back ($300.00)')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Return Basic Tee' })).not.toBeInTheDocument()
+    })
+  })
 })

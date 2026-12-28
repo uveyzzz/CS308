@@ -141,7 +141,13 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
   Every `GET /api/orders/**` endpoint is for customers only (403 for staff). The page is `/account/orders` ("My orders").
 - `POST /api/orders/{id}/cancel` cancels the customer's own order while it is `PROCESSING`. The stock goes back and the
   sales count goes down in the same transaction. 409 once it is in transit, delivered or cancelled; 404 for another
-  customer's order. The invoice stays as a record, and the mock bank has no refund call.
+  customer's order. The invoice stays as a record, and cancelling does not refund the card.
+- `POST /api/orders/{id}/returns` with `{ "orderItemId", "quantity", "reason" }` asks to return products of the customer's
+  own delivered order, up to 30 days after the purchase. The refund is the price paid on the order line.
+- `GET /api/admin/sales/returns?open=true` lists the returns for the sales manager (oldest first, `open` is optional).
+  `PATCH /api/admin/sales/returns/{id}` with `{ "status" }` moves one: `REQUESTED` to `APPROVED` or `REJECTED`, then
+  `APPROVED` to `REFUNDED` when the product is back in the store. The refund gives the stock back and calls the mock bank
+  in one transaction. The customer gets an email after each step.
 
 ## Test cards (mock bank)
 

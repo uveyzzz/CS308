@@ -256,3 +256,10 @@
 .pricing-table td { vertical-align: middle; }
 .pricing-table tr.is-selected td { background: color-mix(in srgb, var(--sun) 12%, var(--surface)); }
 .pricing-table strong { display: block; }
+
+/* Returns tab of sales management (SCRUM-66). */
+.return-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.status--requested { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }
+.status--approved { background: color-mix(in srgb, var(--cobalt) 12%, var(--surface)); color: var(--cobalt); }
+.status--refunded { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); }
+.status--rejected { background: color-mix(in srgb, var(--muted) 14%, var(--surface)); color: var(--muted); }

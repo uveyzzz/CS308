@@ -15,4 +15,13 @@ public interface PaymentGateway {
      * @throws PaymentDeclinedException if the bank refuses the payment
      */
     String charge(BigDecimal amount, String cardNumber);
+
+    /**
+     * Gives back all or part of an earlier payment to the same card (requirement 16, SCRUM-66).
+     * The bank finds the card by its own payment id, because the store never keeps card numbers.
+     *
+     * @param paymentRef the id charge() returned for the order
+     * @return the bank's id of the refund, stored as return_requests.refund_ref
+     */
+    String refund(String paymentRef, BigDecimal amount);
 }

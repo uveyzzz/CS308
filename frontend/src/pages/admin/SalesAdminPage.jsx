@@ -6,6 +6,7 @@ import './admin.css'
  *   /admin/sales/invoices     invoices in a date range (SCRUM-63)
  *   /admin/sales/invoices/3   one invoice, its PDF and printing (SCRUM-68)
  *   /admin/sales/prices       prices and discounts (SCRUM-62)
+ *   /admin/sales/returns      return requests and refunds (SCRUM-66)
  */
 export default function SalesAdminPage() {
   return (
@@ -14,6 +15,7 @@ export default function SalesAdminPage() {
       <nav className="admin-tabs" aria-label="Sales management">
         <NavLink to="invoices">Invoices</NavLink>
         <NavLink to="prices">Prices</NavLink>
+        <NavLink to="returns">Returns</NavLink>
       </nav>
       <Outlet />
     </section>

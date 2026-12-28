@@ -2,7 +2,9 @@ import { apiFetch, apiFetchFile } from './client'
 
 // The logged-in customer's order history (SCRUM-39). An order looks like
 // { id, status, totalAmount, createdAt, deliveredAt, shippingAddress, invoiceNumber,
-//   items: [{ variantId, productName, variantLabel, quantity, unitPrice, lineTotal }] }
+//   items: [{ orderItemId, variantId, productName, variantLabel, quantity, unitPrice, lineTotal,
+//             returnableQuantity, returns: [{ id, orderItemId, quantity, status, refundAmount,
+//             requestedAt, refundedAt }] }] }
 // The backend takes the customer from the token, so there is no user id here.
 
 export const ORDER_PAGE_SIZE = 10
@@ -40,6 +42,15 @@ export function fetchMyOrders({ page = 0, size = ORDER_PAGE_SIZE } = {}) {
  */
 export function cancelOrder(orderId) {
   return apiFetch(`/api/orders/${orderId}/cancel`, { method: 'POST' })
+}
+
+/**
+ * Asks to return some items of one line of a delivered order (SCRUM-66). Answers 201 with the new
+ * return. Errors: 400 fieldErrors.quantity, 404 not the customer's order, 409 not delivered, older
+ * than 30 days or nothing left to return (the message says why).
+ */
+export function requestReturn(orderId, { orderItemId, quantity, reason }) {
+  return apiFetch(`/api/orders/${orderId}/returns`, { method: 'POST', body: { orderItemId, quantity, reason } })
 }
 
 /**

@@ -148,6 +148,7 @@
 
 .order-line {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
@@ -191,6 +192,73 @@
   align-items: center;
   gap: 16px;
   margin-top: 24px;
+}
+
+/* Returning a product (SCRUM-66): under the line, over its full width. */
+.order-return {
+  display: grid;
+  flex-basis: 100%;
+  justify-items: start;
+  gap: 8px;
+}
+
+.order-return .link-button {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.order-return-state {
+  margin: 0;
+  color: var(--cobalt);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.order-return-state--refunded {
+  color: var(--ok);
+}
+
+.order-return-state--rejected {
+  color: var(--muted);
+}
+
+.order-return-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius-inner);
+  background: var(--field);
+}
+
+.order-return-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.order-return-form select,
+.order-return-form input {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: inherit;
+}
+
+.order-return-form p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.order-return-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 @media (max-width: 599px) {
