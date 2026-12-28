@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiFetch, apiFetchFile } from './client'
 
 // Live chat (requirement 13). The whole API, with the WebSocket topics, is in docs/LIVE_CHAT.md.
 // Customers and agents are known by their login token, which apiFetch already sends. A guest is
@@ -46,6 +46,27 @@ export function closeChat(conversationId, guestToken) {
     method: 'POST',
     headers: guestHeaders(guestToken),
   })
+}
+
+/**
+ * Sends a file (PDF, image or video), with an optional text, as one message (SCRUM-75).
+ * Resolves to the saved message, whose attachment is { id, fileName, contentType, size }.
+ * Rejects with 400 (fieldErrors.file) for a type or size the chat does not take, 413 above 25 MB.
+ */
+export function sendChatFile(conversationId, file, text, guestToken) {
+  const form = new FormData()
+  form.append('file', file)
+  if (text && text.trim()) form.append('text', text.trim())
+  return apiFetch(`/api/chat/conversations/${conversationId}/attachments`, {
+    method: 'POST',
+    body: form,
+    headers: guestHeaders(guestToken),
+  })
+}
+
+/** The file of a message as a Blob. Only the two sides of the chat may open it. */
+export function fetchChatFile(attachmentId, guestToken) {
+  return apiFetchFile(`/api/chat/attachments/${attachmentId}`, { headers: guestHeaders(guestToken) })
 }
 
 // Support agents (SUPPORT_AGENT only).

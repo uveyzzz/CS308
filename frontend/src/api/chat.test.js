@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setToken } from './client'
-import { chatConnectHeaders, claimChat, fetchChat, sendChatMessage, startChat } from './chat'
+import { chatConnectHeaders, claimChat, fetchChat, sendChatFile, sendChatMessage, startChat } from './chat'
 import { mockApi } from '../test/renderApp'
 
 describe('chat API (SCRUM-72)', () => {
@@ -44,5 +44,23 @@ describe('chat API (SCRUM-72)', () => {
     expect(chatConnectHeaders('jwt', 'secret')).toEqual({ Authorization: 'Bearer jwt' })
     expect(chatConnectHeaders(null, 'secret')).toEqual({ 'X-Chat-Token': 'secret' })
     expect(chatConnectHeaders(null, null)).toEqual({})
+  })
+
+  it('sends a file as multipart with its text and the guest token (SCRUM-75)', async () => {
+    const fetchSpy = mockApi({
+      'POST /api/chat/conversations/5/attachments': [201, { id: 42, attachment: { id: 7, fileName: 'a.png' } }],
+    })
+    const photo = new File(['png'], 'a.png', { type: 'image/png' })
+
+    const sent = await sendChatFile(5, photo, ' The box was open ', 'secret')
+
+    const [, request] = fetchSpy.mock.calls[0]
+    expect(sent.attachment.id).toBe(7)
+    expect(request.body).toBeInstanceOf(FormData)
+    expect(request.body.get('file').name).toBe('a.png')
+    expect(request.body.get('text')).toBe('The box was open')
+    // The browser sets the multipart Content-Type with its boundary.
+    expect(request.headers['Content-Type']).toBeUndefined()
+    expect(request.headers['X-Chat-Token']).toBe('secret')
   })
 })

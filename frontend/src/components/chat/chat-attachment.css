@@ -1,0 +1,29 @@
+/* The file of a chat message (SCRUM-75). */
+.chat-attachment { margin: 6px 0 0; }
+.chat-attachment--image img {
+  display: block;
+  max-width: min(260px, 100%);
+  max-height: 260px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.chat-attachment--image { margin: 6px 0 0; }
+.chat-attachment--loading { font-size: 0.85rem; color: var(--muted); }
+.chat-attachment--error { font-size: 0.85rem; color: var(--sale); margin: 4px 0 0; }
+.chat-attachment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-attachment-link:disabled { cursor: progress; opacity: 0.7; }
+.chat-attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.chat-attachment-size { flex: none; font-size: 0.8rem; color: var(--muted); }

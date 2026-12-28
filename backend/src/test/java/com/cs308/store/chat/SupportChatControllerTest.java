@@ -38,7 +38,7 @@ class SupportChatControllerTest {
     private static final ConversationView WAITING = new ConversationView(5L, ConversationStatus.WAITING,
             "Ayse Yilmaz", false, null, Instant.parse("2026-12-28T15:00:00Z"), null, null);
     private static final MessageView LAST = new MessageView(40L, 5L, MessageSender.CUSTOMER, "Ayse Yilmaz",
-            "Where is my order?", Instant.parse("2026-12-28T15:00:00Z"));
+            "Where is my order?", Instant.parse("2026-12-28T15:00:00Z"), null);
 
     @Autowired
     private MockMvc mockMvc;

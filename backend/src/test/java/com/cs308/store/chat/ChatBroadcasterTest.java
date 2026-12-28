@@ -20,7 +20,7 @@ class ChatBroadcasterTest {
     private static final ConversationView CONVERSATION = new ConversationView(5L, ConversationStatus.ACTIVE,
             "Ayse Yilmaz", false, "Mert Kaya", Instant.EPOCH, Instant.EPOCH, null);
     private static final MessageView MESSAGE = new MessageView(40L, 5L, MessageSender.AGENT, "Mert Kaya", "Hi",
-            Instant.EPOCH);
+            Instant.EPOCH, null);
 
     @Test
     void messagesClaimsAndClosesGoToTheChatsTopic() {
