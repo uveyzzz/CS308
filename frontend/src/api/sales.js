@@ -2,6 +2,8 @@ import { saveBlob } from '../utils/download'
 import { apiFetch, apiFetchFile } from './client'
 
 // The sales manager's invoices: the list (SCRUM-63) and one invoice with its PDF (SCRUM-68).
+// The product manager reads the same invoices under /api/admin/products (SCRUM-80): pass
+// area 'products' instead of the default 'sales'.
 // A row of the list looks like
 // { invoiceId, invoiceNumber, issuedAt, orderId, customerName, customerEmail, totalAmount, orderStatus }
 
@@ -13,9 +15,9 @@ export const INVOICE_PAGE_SIZE = 20
  * Errors: 400 with fieldErrors.from or fieldErrors.to when a date is missing, unreadable or the
  * end is before the start.
  */
-export function fetchSalesInvoices({ from, to, page = 0, size = INVOICE_PAGE_SIZE }) {
+export function fetchSalesInvoices({ from, to, page = 0, size = INVOICE_PAGE_SIZE, area = 'sales' }) {
   const params = new URLSearchParams({ from, to, page: String(page), size: String(size) })
-  return apiFetch(`/api/admin/sales/invoices?${params}`)
+  return apiFetch(`/api/admin/${area}/invoices?${params}`)
 }
 
 /**
@@ -24,13 +26,13 @@ export function fetchSalesInvoices({ from, to, page = 0, size = INVOICE_PAGE_SIZ
  *   billingAddress, shippingAddress, cardLast4, lines: [{ productName, variantLabel, quantity,
  *   unitPrice, lineTotal }], totalAmount }. 404 if there is no such invoice.
  */
-export function fetchSalesInvoice(invoiceId) {
-  return apiFetch(`/api/admin/sales/invoices/${invoiceId}`)
+export function fetchSalesInvoice(invoiceId, area = 'sales') {
+  return apiFetch(`/api/admin/${area}/invoices/${invoiceId}`)
 }
 
 /** Downloads the invoice's PDF as INV-....pdf. The endpoint needs the login token, so it is fetched first. */
-export async function downloadSalesInvoicePdf(invoiceId, invoiceNumber) {
-  const pdf = await apiFetchFile(`/api/admin/sales/invoices/${invoiceId}/pdf`)
+export async function downloadSalesInvoicePdf(invoiceId, invoiceNumber, area = 'sales') {
+  const pdf = await apiFetchFile(`/api/admin/${area}/invoices/${invoiceId}/pdf`)
   saveBlob(pdf, `${invoiceNumber}.pdf`)
 }
 

@@ -8,6 +8,7 @@ import './admin.css'
  *   /admin/products/deliveries  delivery list and order status (SCRUM-40)
  *   /admin/products/catalog     add and remove products (SCRUM-65)
  *   /admin/products/categories  add and remove categories (SCRUM-65)
+ *   /admin/products/invoices    read-only invoices, the sales manager's pages reused (SCRUM-80)
  */
 export default function ProductAdminPage() {
   return (
@@ -18,6 +19,7 @@ export default function ProductAdminPage() {
         <NavLink to="deliveries">Deliveries</NavLink>
         <NavLink to="catalog">Products</NavLink>
         <NavLink to="categories">Categories</NavLink>
+        <NavLink to="invoices">Invoices</NavLink>
       </nav>
       <Outlet />
     </section>

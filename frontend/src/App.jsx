@@ -64,6 +64,8 @@ export default function App() {
                     <Route path="deliveries" element={<DeliveryListPage />} />
                     <Route path="catalog" element={<CatalogProductsPage />} />
                     <Route path="categories" element={<CatalogCategoriesPage />} />
+                    <Route path="invoices" element={<InvoiceListPage area="products" />} />
+                    <Route path="invoices/:invoiceId" element={<InvoiceDetailPage area="products" />} />
                   </Route>
                 ) : role === 'SALES_MANAGER' ? (
                   // The sales manager's area, also one tab per job (see SalesAdminPage).

@@ -18,19 +18,20 @@ const ISSUED_AT = new Intl.DateTimeFormat('en-GB', {
  * One invoice for the sales manager (SCRUM-68, requirement 11), opened from the invoice list.
  * The PDF is the same file the customer was emailed. Print uses the browser's print dialog,
  * which prints only the invoice (see the print rules in admin.css) and can also save it as a PDF.
+ * area: 'sales' (default) or 'products' for the product manager (SCRUM-80), as in InvoiceListPage.
  */
-export default function InvoiceDetailPage() {
+export default function InvoiceDetailPage({ area = 'sales' }) {
   const { invoiceId } = useParams()
   // The list passes its dates and page, so "Back to invoices" returns to the same list.
   const { state: navState } = useLocation()
-  const backTo = `/admin/sales/invoices${navState?.listSearch ?? ''}`
+  const backTo = `/admin/${area}/invoices${navState?.listSearch ?? ''}`
 
   const [state, setState] = useState({ id: null, invoice: null, error: null })
   const [download, setDownload] = useState({ busy: false, error: null })
 
   useEffect(() => {
     let cancelled = false
-    fetchSalesInvoice(invoiceId)
+    fetchSalesInvoice(invoiceId, area)
       .then((invoice) => {
         if (!cancelled) setState({ id: invoiceId, invoice, error: null })
       })
@@ -40,12 +41,12 @@ export default function InvoiceDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [invoiceId])
+  }, [invoiceId, area])
 
   async function downloadPdf(invoice) {
     setDownload({ busy: true, error: null })
     try {
-      await downloadSalesInvoicePdf(invoice.invoiceId, invoice.invoiceNumber)
+      await downloadSalesInvoicePdf(invoice.invoiceId, invoice.invoiceNumber, area)
       setDownload({ busy: false, error: null })
     } catch (error) {
       setDownload({ busy: false, error: error.message })
