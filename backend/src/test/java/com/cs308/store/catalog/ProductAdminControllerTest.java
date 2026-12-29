@@ -97,6 +97,29 @@ class ProductAdminControllerTest {
     }
 
     @Test
+    void aDangerousImageAddressIsRefusedUnderItsField() throws Exception {
+        String bad = VALID_PRODUCT.replace("\"price\": 899.90,", "\"price\": 899.90, \"mainImageUrl\": \"javascript:alert(1)\",");
+
+        mockMvc.perform(post(PRODUCTS).with(loggedIn(Role.PRODUCT_MANAGER))
+                .contentType(MediaType.APPLICATION_JSON).content(bad))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.mainImageUrl")
+                        .value("Use an https:// address or a path under /images/products/"));
+        verify(service, never()).addProduct(any());
+    }
+
+    @Test
+    void anHttpsImageAddressIsAccepted() throws Exception {
+        given(service.addProduct(any())).willReturn(new CreatedResponse(42L, "linen-shirt"));
+        String good = VALID_PRODUCT.replace("\"price\": 899.90,",
+                "\"price\": 899.90, \"mainImageUrl\": \"https://cdn.example.com/linen.jpg\",");
+
+        mockMvc.perform(post(PRODUCTS).with(loggedIn(Role.PRODUCT_MANAGER))
+                .contentType(MediaType.APPLICATION_JSON).content(good))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void productManagerRemovesAProduct() throws Exception {
         mockMvc.perform(delete(PRODUCTS + "/5").with(loggedIn(Role.PRODUCT_MANAGER)))
                 .andExpect(status().isNoContent());
