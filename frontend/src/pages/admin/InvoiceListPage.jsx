@@ -36,8 +36,11 @@ function formatDay(day) {
  * The Invoices tab of sales management (SCRUM-63, requirement 11): every invoice issued between
  * two days, newest first. The range and the page are kept in the address (?from=&to=&page=), so
  * the browser's back button and a copied link bring the same list back.
+ *
+ * area: 'sales' (default) or 'products'. The product manager's Invoices tab (SCRUM-80) is this
+ * same page with area 'products'; it picks both the page addresses and the backend path.
  */
-export default function InvoiceListPage() {
+export default function InvoiceListPage({ area = 'sales' }) {
   const [params, setParams] = useSearchParams()
   // Read once, so the default range stays the same while the page is open.
   const [today] = useState(() => new Date())
@@ -51,7 +54,7 @@ export default function InvoiceListPage() {
 
   useEffect(() => {
     let cancelled = false
-    fetchSalesInvoices({ from, to, page: page - 1 })
+    fetchSalesInvoices({ from, to, page: page - 1, area })
       .then((data) => {
         if (cancelled) return
         setState({
@@ -71,7 +74,7 @@ export default function InvoiceListPage() {
     return () => {
       cancelled = true
     }
-  }, [key, from, to, page])
+  }, [key, from, to, page, area])
 
   function search(event) {
     event.preventDefault()
@@ -145,7 +148,7 @@ export default function InvoiceListPage() {
                   <td className="nowrap">
                     {/* The list's dates and page go along, so the invoice page can link back to them. */}
                     <Link
-                      to={`/admin/sales/invoices/${row.invoiceId}`}
+                      to={`/admin/${area}/invoices/${row.invoiceId}`}
                       state={{ listSearch: `?${new URLSearchParams(listParams(page))}` }}
                       aria-label={`Open invoice ${row.invoiceNumber}`}
                     >
