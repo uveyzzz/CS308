@@ -27,11 +27,13 @@ export function setToken(token) {
 /**
  * apiFetch('/api/products')                       -> GET, parsed JSON
  * apiFetch('/api/cart', { method: 'POST', body: { productId: 1 } })
+ * A FormData body (a file upload) is sent as it is; the browser sets its multipart Content-Type.
  * Throws ApiError (status, message, fieldErrors) when the response is not 2xx.
  */
 export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}) {
   const finalHeaders = { Accept: 'application/json', ...headers }
-  if (body !== undefined) finalHeaders['Content-Type'] = 'application/json'
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isForm) finalHeaders['Content-Type'] = 'application/json'
 
   const token = getToken()
   if (token) finalHeaders.Authorization = `Bearer ${token}`
@@ -39,7 +41,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
   const response = await fetch(path, {
     method,
     headers: finalHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined || isForm ? body : JSON.stringify(body),
   })
 
   if (response.status === 401 && token) {
@@ -73,12 +75,13 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
 /**
  * Like apiFetch, but for a file such as an invoice PDF: returns the body as a Blob.
  * The token is sent the same way, and a rejected token ends the session the same way.
+ * headers adds others, such as a guest's chat token.
  */
-export async function apiFetchFile(path) {
+export async function apiFetchFile(path, { headers = {} } = {}) {
   const token = getToken()
   const response = await fetch(path, {
     method: 'GET',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers,
   })
 
   if (response.status === 401 && token) {

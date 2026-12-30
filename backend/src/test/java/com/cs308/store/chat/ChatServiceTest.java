@@ -42,6 +42,7 @@ class ChatServiceTest {
 
     private ChatConversationRepository conversations;
     private ChatMessageRepository messages;
+    private ChatAttachmentRepository attachments;
     private UserRepository users;
     private ApplicationEventPublisher events;
     private ChatService service;
@@ -52,9 +53,10 @@ class ChatServiceTest {
     void setUp() {
         conversations = mock(ChatConversationRepository.class);
         messages = mock(ChatMessageRepository.class);
+        attachments = mock(ChatAttachmentRepository.class);
         users = mock(UserRepository.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new ChatService(conversations, messages, users, events);
+        service = new ChatService(conversations, messages, attachments, users, events);
 
         given(conversations.save(any())).willAnswer(call -> {
             ChatConversation conversation = call.getArgument(0);
@@ -292,5 +294,96 @@ class ChatServiceTest {
 
         assertThat(service.current(CUSTOMER_CALLER)).isEmpty();
         assertThatThrownBy(() -> service.current(ChatCaller.guest("x"))).isInstanceOf(ForbiddenException.class);
+    }
+
+    // SCRUM-75: files.
+
+    private static final byte[] PNG = ChatFilesTest.PNG;
+
+    private void filesAreSaved() {
+        given(attachments.save(any())).willAnswer(call -> {
+            ChatAttachment file = call.getArgument(0);
+            ReflectionTestUtils.setField(file, "id", 7L);
+            return file;
+        });
+    }
+
+    @Test
+    void aCustomerSendsAnImageWithText() {
+        customerChat(ConversationStatus.ACTIVE, AGENT);
+        filesAreSaved();
+
+        MessageView sent = service.sendFile(CUSTOMER_CALLER, 5L, "../photos/damaged.png", PNG, " The box was open ");
+
+        assertThat(sent.text()).isEqualTo("The box was open");
+        assertThat(sent.attachment()).isEqualTo(new AttachmentView(7L, "damaged.png", "image/png", PNG.length));
+        ArgumentCaptor<ChatAttachment> stored = ArgumentCaptor.forClass(ChatAttachment.class);
+        verify(attachments).save(stored.capture());
+        assertThat(stored.getValue().getMessageId()).isEqualTo(sent.id());
+        assertThat(stored.getValue().getContentType()).isEqualTo("image/png");
+        verify(events).publishEvent(new ChatEvent.MessagePosted(5L, sent));
+    }
+
+    @Test
+    void aFileWithoutTextIsAMessageWithoutText() {
+        customerChat(ConversationStatus.ACTIVE, AGENT);
+        filesAreSaved();
+
+        assertThat(service.sendFile(AGENT_CALLER, 5L, "label.pdf", ChatFilesTest.PDF, "  ").text()).isNull();
+    }
+
+    @Test
+    void aWrongFileOrAClosedChatSavesNothing() {
+        customerChat(ConversationStatus.ACTIVE, AGENT);
+        assertThatThrownBy(() -> service.sendFile(CUSTOMER_CALLER, 5L, "x.png", "<html>".getBytes(), null))
+                .isInstanceOf(FieldValidationException.class);
+
+        customerChat(ConversationStatus.CLOSED, AGENT);
+        assertThatThrownBy(() -> service.sendFile(CUSTOMER_CALLER, 5L, "x.png", PNG, null))
+                .isInstanceOf(ConflictException.class);
+        assertThat(saved).isEmpty();
+        verify(attachments, never()).save(any());
+    }
+
+    @Test
+    void onlyTheTwoSidesOfTheChatOpenItsFiles() {
+        customerChat(ConversationStatus.ACTIVE, AGENT);
+        ChatAttachment file = new ChatAttachment(40L, "damaged.png", "image/png", PNG);
+        given(attachments.findById(7L)).willReturn(Optional.of(file));
+        ChatMessage message = new ChatMessage(5L, MessageSender.CUSTOMER, CUSTOMER, null, Instant.now());
+        given(messages.findById(40L)).willReturn(Optional.of(message));
+
+        assertThat(service.openFile(CUSTOMER_CALLER, 7L)).isSameAs(file);
+        assertThat(service.openFile(AGENT_CALLER, 7L)).isSameAs(file);
+        assertThatThrownBy(() -> service.openFile(OTHER_AGENT_CALLER, 7L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.openFile(ChatCaller.user(99L, Role.CUSTOMER), 7L))
+                .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.openFile(ChatCaller.guest("x"), 7L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void anAgentWhoHasNotClaimedAWaitingChatCannotOpenItsFiles() {
+        customerChat(ConversationStatus.WAITING, null);
+        given(attachments.findById(7L)).willReturn(Optional.of(new ChatAttachment(40L, "a.png", "image/png", PNG)));
+        given(messages.findById(40L)).willReturn(
+                Optional.of(new ChatMessage(5L, MessageSender.CUSTOMER, CUSTOMER, null, Instant.now())));
+
+        assertThat(service.canWatch(AGENT_CALLER, 5L)).isTrue();
+        assertThatThrownBy(() -> service.openFile(AGENT_CALLER, 7L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void messageListsCarryTheirFiles() {
+        customerChat(ConversationStatus.ACTIVE, AGENT);
+        ChatMessage withFile = new ChatMessage(5L, MessageSender.CUSTOMER, CUSTOMER, null, Instant.now());
+        ReflectionTestUtils.setField(withFile, "id", 40L);
+        saved.add(withFile);
+        given(attachments.findInfoByMessageIdIn(List.of(40L)))
+                .willReturn(List.of(new AttachmentInfo(7L, 40L, "damaged.png", "image/png", 12)));
+
+        ChatThread thread = service.get(CUSTOMER_CALLER, 5L);
+
+        assertThat(thread.messages().get(0).attachment())
+                .isEqualTo(new AttachmentView(7L, "damaged.png", "image/png", 12));
     }
 }

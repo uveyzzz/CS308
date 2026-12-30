@@ -15,6 +15,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.cs308.store.payment.PaymentDeclinedException;
 
@@ -79,6 +80,13 @@ public class GlobalExceptionHandler {
         ApiError body = new ApiError(HttpStatus.BAD_REQUEST.value(), "Validation failed",
                 Map.of(ex.getField(), ex.getMessage()), Instant.now());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /** An upload over spring.servlet.multipart.max-file-size (chat files, SCRUM-75): 413 with the limit. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of(HttpStatus.PAYLOAD_TOO_LARGE.value(), "The file is too large: 25 MB at most"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

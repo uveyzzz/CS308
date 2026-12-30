@@ -41,13 +41,15 @@ public class ChatService {
 
     private final ChatConversationRepository conversations;
     private final ChatMessageRepository messages;
+    private final ChatAttachmentRepository attachments;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
 
     public ChatService(ChatConversationRepository conversations, ChatMessageRepository messages,
-            UserRepository users, ApplicationEventPublisher events) {
+            ChatAttachmentRepository attachments, UserRepository users, ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
+        this.attachments = attachments;
         this.users = users;
         this.events = events;
     }
@@ -119,6 +121,50 @@ public class ChatService {
         ChatConversation conversation = writable(caller, conversationId);
         return post(conversation, caller.isAgent() ? MessageSender.AGENT : MessageSender.CUSTOMER, caller.userId(),
                 text);
+    }
+
+    /**
+     * Sends a file, with an optional text, as one message (SCRUM-75). The same people as for text
+     * messages may do it. The file is checked by {@link ChatFiles#check}: 400 for another type, or
+     * when it is larger than its kind allows.
+     */
+    @Transactional
+    public MessageView sendFile(ChatCaller caller, long conversationId, String fileName, byte[] data, String text) {
+        ChatConversation conversation = writable(caller, conversationId);
+        ChatFiles.Kind kind = ChatFiles.check(data);
+        if (text != null && text.trim().length() > 2000) {
+            throw new FieldValidationException("text", "Keep the message under 2000 characters");
+        }
+        String body = text == null || text.isBlank() ? null : text.trim();
+        ChatMessage message = messages.save(new ChatMessage(conversation.getId(),
+                caller.isAgent() ? MessageSender.AGENT : MessageSender.CUSTOMER, caller.userId(), body,
+                Instant.now()));
+        ChatAttachment file = attachments.save(
+                new ChatAttachment(message.getId(), ChatFiles.safeName(fileName), kind.contentType(), data));
+        AttachmentView attachment = new AttachmentView(file.getId(), file.getFileName(), file.getContentType(),
+                file.getSizeBytes());
+        MessageView view = messageView(message, conversation, names(List.of(conversation), List.of(message)),
+                attachment);
+        events.publishEvent(new ChatEvent.MessagePosted(conversation.getId(), view));
+        return view;
+    }
+
+    /**
+     * A chat's file, for the two sides of the chat only: its customer or guest, and the agent who
+     * claimed it. Anyone else gets a 404, like for a file that does not exist.
+     */
+    @Transactional(readOnly = true)
+    public ChatAttachment openFile(ChatCaller caller, long attachmentId) {
+        ChatAttachment file = attachments.findById(attachmentId)
+                .orElseThrow(() -> new NotFoundException("File not found"));
+        boolean allowed = messages.findById(file.getMessageId())
+                .flatMap(message -> conversations.findById(message.getConversationId()))
+                .filter(conversation -> isOneOfTheTwoSides(caller, conversation))
+                .isPresent();
+        if (!allowed) {
+            throw new NotFoundException("File not found");
+        }
+        return file;
     }
 
     /** Ends the chat for both sides. Closing a closed chat changes nothing. */
@@ -209,9 +255,17 @@ public class ChatService {
     public MessageView post(ChatConversation conversation, MessageSender sender, Long senderId, String text) {
         ChatMessage message = messages.save(new ChatMessage(conversation.getId(), sender, senderId,
                 text == null ? null : text.trim(), Instant.now()));
-        MessageView view = messageView(message, conversation, names(List.of(conversation), List.of(message)));
+        MessageView view = messageView(message, conversation, names(List.of(conversation), List.of(message)), null);
         events.publishEvent(new ChatEvent.MessagePosted(conversation.getId(), view));
         return view;
+    }
+
+    /** The customer or guest of the chat, or the agent who claimed it; not other agents. */
+    private boolean isOneOfTheTwoSides(ChatCaller caller, ChatConversation conversation) {
+        if (caller.isAgent()) {
+            return caller.userId().equals(conversation.getAgentId());
+        }
+        return canRead(caller, conversation);
     }
 
     private boolean canRead(ChatCaller caller, ChatConversation conversation) {
@@ -235,11 +289,12 @@ public class ChatService {
         Map<Long, ChatMessage> latest = messages.findLatestOf(list.stream().map(ChatConversation::getId).toList())
                 .stream().collect(Collectors.toMap(ChatMessage::getConversationId, Function.identity()));
         Map<Long, String> names = names(list, latest.values());
+        Map<Long, AttachmentView> files = attachmentsOf(latest.values());
         return list.stream()
                 .map(conversation -> {
                     ChatMessage last = latest.get(conversation.getId());
                     return new QueueItem(view(conversation, names),
-                            last == null ? null : messageView(last, conversation, names));
+                            last == null ? null : messageView(last, conversation, names, files.get(last.getId())));
                 })
                 .toList();
     }
@@ -247,7 +302,19 @@ public class ChatService {
     private List<MessageView> messageViews(ChatConversation conversation) {
         List<ChatMessage> list = messages.findByConversationIdOrderByIdAsc(conversation.getId());
         Map<Long, String> names = names(List.of(conversation), list);
-        return list.stream().map(message -> messageView(message, conversation, names)).toList();
+        Map<Long, AttachmentView> files = attachmentsOf(list);
+        return list.stream()
+                .map(message -> messageView(message, conversation, names, files.get(message.getId())))
+                .toList();
+    }
+
+    /** The files of the given messages by message id, in one query and without their bytes. */
+    private Map<Long, AttachmentView> attachmentsOf(Collection<ChatMessage> messageList) {
+        if (messageList.isEmpty()) {
+            return Map.of();
+        }
+        return attachments.findInfoByMessageIdIn(messageList.stream().map(ChatMessage::getId).toList()).stream()
+                .collect(Collectors.toMap(AttachmentInfo::messageId, AttachmentInfo::view));
     }
 
     ConversationView view(ChatConversation conversation) {
@@ -261,14 +328,14 @@ public class ChatService {
     }
 
     private static MessageView messageView(ChatMessage message, ChatConversation conversation,
-            Map<Long, String> names) {
+            Map<Long, String> names, AttachmentView attachment) {
         String senderName = switch (message.getSender()) {
             case CUSTOMER -> customerName(conversation, names);
             case AGENT -> names.get(message.getSenderId());
             case SYSTEM -> null;
         };
         return new MessageView(message.getId(), message.getConversationId(), message.getSender(), senderName,
-                message.getBody(), message.getSentAt());
+                message.getBody(), message.getSentAt(), attachment);
     }
 
     private static String customerName(ChatConversation conversation, Map<Long, String> names) {

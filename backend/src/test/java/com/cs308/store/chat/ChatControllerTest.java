@@ -1,5 +1,7 @@
 package com.cs308.store.chat;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -9,7 +11,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -30,6 +36,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.cs308.store.auth.JwtService;
 import com.cs308.store.common.ConflictException;
+import com.cs308.store.common.FieldValidationException;
 import com.cs308.store.common.NotFoundException;
 import com.cs308.store.config.SecurityConfig;
 import com.cs308.store.user.Role;
@@ -43,7 +50,7 @@ class ChatControllerTest {
     private static final ConversationView WAITING = new ConversationView(5L, ConversationStatus.WAITING, "Zeynep",
             true, null, Instant.parse("2026-12-28T15:00:00Z"), null, null);
     private static final MessageView FIRST = new MessageView(40L, 5L, MessageSender.CUSTOMER, "Zeynep",
-            "Do you ship to Izmir?", Instant.parse("2026-12-28T15:00:00Z"));
+            "Do you ship to Izmir?", Instant.parse("2026-12-28T15:00:00Z"), null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -117,7 +124,7 @@ class ChatControllerTest {
     @Test
     void sendingAMessageIs201AndAClosedChatIs409() throws Exception {
         given(chatService.send(ChatCaller.user(20L, Role.SUPPORT_AGENT), 5L, "Yes, we do."))
-                .willReturn(new MessageView(41L, 5L, MessageSender.AGENT, "Mert Kaya", "Yes, we do.", Instant.EPOCH));
+                .willReturn(new MessageView(41L, 5L, MessageSender.AGENT, "Mert Kaya", "Yes, we do.", Instant.EPOCH, null));
         given(chatService.send(eq(ChatCaller.guest("secret-token")), eq(5L), anyString()))
                 .willThrow(new ConflictException("This chat is closed"));
 
@@ -149,5 +156,63 @@ class ChatControllerTest {
         mockMvc.perform(post("/api/chat/conversations/5/close").header("X-Chat-Token", "secret-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
+    }
+
+    // SCRUM-75: files.
+
+    @Test
+    void aFileIsSentAsMultipartAndComesBackOnTheMessage() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "damaged.png", "image/png", ChatFilesTest.PNG);
+        MessageView sent = new MessageView(42L, 5L, MessageSender.CUSTOMER, "Zeynep", "The box was open",
+                Instant.EPOCH, new AttachmentView(7L, "damaged.png", "image/png", ChatFilesTest.PNG.length));
+        given(chatService.sendFile(ChatCaller.guest("secret-token"), 5L, "damaged.png", ChatFilesTest.PNG,
+                "The box was open")).willReturn(sent);
+
+        mockMvc.perform(multipart("/api/chat/conversations/5/attachments").file(file).param("text", "The box was open")
+                .header("X-Chat-Token", "secret-token"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.attachment.id").value(7))
+                .andExpect(jsonPath("$.attachment.fileName").value("damaged.png"))
+                .andExpect(jsonPath("$.attachment.contentType").value("image/png"));
+    }
+
+    @Test
+    void aFileTheChatDoesNotTakeIs400OnTheFileField() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", "<html>".getBytes());
+        given(chatService.sendFile(any(), anyLong(), anyString(), any(), any())).willThrow(new FieldValidationException(
+                "file", "Only PDFs, images (JPEG, PNG, GIF, WebP) and videos (MP4, MOV, WebM) can be sent"));
+
+        mockMvc.perform(multipart("/api/chat/conversations/5/attachments").file(file).header("X-Chat-Token", "t"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.file")
+                        .value("Only PDFs, images (JPEG, PNG, GIF, WebP) and videos (MP4, MOV, WebM) can be sent"));
+    }
+
+    @Test
+    void aFileIsDownloadedWithItsTypeAndNeverRunAsAPage() throws Exception {
+        given(chatService.openFile(ChatCaller.user(10L, Role.CUSTOMER), 7L))
+                .willReturn(new ChatAttachment(40L, "hasar fotoğrafı.png", "image/png", ChatFilesTest.PNG));
+
+        mockMvc.perform(get("/api/chat/attachments/7").with(loggedIn(10L, Role.CUSTOMER)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Content-Disposition", startsWith("attachment; filename=")))
+                .andExpect(content().bytes(ChatFilesTest.PNG));
+    }
+
+    @Test
+    void someoneElsesFileIs404() throws Exception {
+        given(chatService.openFile(ChatCaller.guest(null), 7L)).willThrow(new NotFoundException("File not found"));
+
+        mockMvc.perform(get("/api/chat/attachments/7")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void downloadNamesStayReadableAndKeepTurkishLetters() {
+        assertThat(ChatController.downloadHeader("receipt.pdf"))
+                .isEqualTo("attachment; filename=\"receipt.pdf\"");
+        assertThat(ChatController.downloadHeader("hasar fotoğrafı.png"))
+                .contains("filename*=UTF-8''hasar%20foto%C4%9Fraf%C4%B1.png");
     }
 }

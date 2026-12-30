@@ -21,6 +21,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # Chat files (SCRUM-75): videos are the largest at 25 MB. ChatFiles has the limit of each kind.
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
   # Invoice emails (SCRUM-38). Defaults point at the local Mailpit test inbox from
   # docker-compose.yml (web view: http://localhost:8025). Never use a real mailbox here.
   # For another SMTP server set MAIL_HOST / MAIL_PORT / MAIL_USERNAME / MAIL_PASSWORD in backend/.env.
