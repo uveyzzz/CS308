@@ -23,7 +23,7 @@ public record NewProductRequest(
         @NotNull(message = "Price is required")
         @DecimalMin(value = "0.01", message = "Price must be above 0")
         @Digits(integer = 10, fraction = 2, message = "Price can have at most 2 decimals") BigDecimal price,
-        @Size(max = 500) String mainImageUrl,
+        @Size(max = 500) @ImageAddress String mainImageUrl,
         @NotBlank(message = "Description is required") @Size(max = 5000) String description,
         @NotBlank(message = "Model is required") @Size(max = 100) String model,
         @NotBlank(message = "Serial number is required") @Size(max = 100) String serialNumber,

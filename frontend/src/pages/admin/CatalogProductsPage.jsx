@@ -228,7 +228,13 @@ function ProductForm({ categories, onAdded, onCancel }) {
           ))}
         </FormField>
         <FormField label="Price ($)" type="number" min="0.01" step="0.01" value={form.price} onChange={set('price')} error={errors.price} />
-        <FormField label="Image URL (optional)" value={form.mainImageUrl} onChange={set('mainImageUrl')} error={errors.mainImageUrl} />
+        <FormField
+          label="Image URL (optional)"
+          placeholder="https://… or /images/products/…"
+          value={form.mainImageUrl}
+          onChange={set('mainImageUrl')}
+          error={errors.mainImageUrl}
+        />
         <FormField label="Model" value={form.model} onChange={set('model')} error={errors.model} />
         <FormField label="Serial number" value={form.serialNumber} onChange={set('serialNumber')} error={errors.serialNumber} />
         <FormField label="Warranty status" value={form.warrantyStatus} onChange={set('warrantyStatus')} error={errors.warrantyStatus} />
