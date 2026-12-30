@@ -58,3 +58,22 @@ export function changeProductPrice(productId, price) {
 export function applyDiscount(productIds, discountRate) {
   return apiFetch('/api/admin/sales/products/discount', { method: 'POST', body: { productIds, discountRate } })
 }
+
+// Returns (SCRUM-66). A row looks like
+// { returnId, orderId, customerName, customerEmail, productName, variantLabel, quantity,
+//   refundAmount, reason, status, orderedAt, requestedAt, refundedAt }
+
+/** Oldest first. open: true for returns that wait for the manager, false for finished ones, undefined for all. */
+export function fetchReturns({ open, page = 0, size = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  if (open !== undefined) params.set('open', String(open))
+  return apiFetch(`/api/admin/sales/returns?${params}`)
+}
+
+/**
+ * Moves a return to 'APPROVED', 'REJECTED' or 'REFUNDED'. REFUNDED gives the stock and the money back.
+ * Errors: 404 unknown return, 409 the step is not allowed from its current status.
+ */
+export function changeReturnStatus(returnId, status) {
+  return apiFetch(`/api/admin/sales/returns/${returnId}`, { method: 'PATCH', body: { status } })
+}

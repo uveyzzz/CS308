@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelOrder, downloadInvoicePdf, fetchMyOrders } from '../api/orders'
+import ReturnItem from '../components/ReturnItem'
 import { formatPrice } from '../utils/money'
 import './orders.css'
 
@@ -79,11 +80,11 @@ function CancelOrder({ orderId, busy, onCancel }) {
  * The customer's past orders and where each one is (requirement 3, SCRUM-39). Newest first,
  * one card per order with its lines. The status comes from the backend, so a change made by a
  * product manager shows up the next time the page loads. An order that is still processing can be
- * cancelled here (SCRUM-61).
+ * cancelled here (SCRUM-61), and products of a delivered order can be returned (SCRUM-66).
  */
 export default function OrderHistoryPage() {
   const [page, setPage] = useState(0)
-  // Raised after every cancel attempt, so the list is loaded again.
+  // Raised after every cancel attempt and every new return, so the list is loaded again.
   const [reloads, setReloads] = useState(0)
   const [state, setState] = useState({ key: null, orders: [], totalPages: 1, error: null })
   const [cancellingId, setCancellingId] = useState(null)
@@ -175,6 +176,7 @@ export default function OrderHistoryPage() {
                         </span>
                       </div>
                       <span className="order-line-total">{formatPrice(item.lineTotal)}</span>
+                      <ReturnItem orderId={order.id} item={item} onRequested={() => setReloads((n) => n + 1)} />
                     </li>
                   ))}
                 </ul>

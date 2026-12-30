@@ -36,6 +36,15 @@ public class MockBankPaymentGateway implements PaymentGateway {
         return "MOCK-" + UUID.randomUUID();
     }
 
+    /** Every refund of a known payment is accepted. */
+    @Override
+    public String refund(String paymentRef, BigDecimal amount) {
+        if (paymentRef == null || paymentRef.isBlank() || amount.signum() < 0) {
+            throw new IllegalArgumentException("A refund needs a payment and an amount");
+        }
+        return "MOCK-REFUND-" + UUID.randomUUID();
+    }
+
     /**
      * The Luhn check that real card numbers pass. From the rightmost digit, double every second
      * digit (subtract 9 if that gives more than 9) and add up all digits. A valid number gives a

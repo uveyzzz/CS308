@@ -54,8 +54,8 @@ class OrderHistoryControllerTest {
         OrderSummary order = new OrderSummary(5L, OrderStatus.DELIVERED, new BigDecimal("200.00"),
                 Instant.parse("2026-11-18T09:00:00Z"), Instant.parse("2026-11-20T10:00:00Z"), "Tuzla, Istanbul",
                 "INV-2026-000005",
-                List.of(new OrderSummary.Line(10L, "Basic Tee", "M / Black", 2, new BigDecimal("100.00"),
-                        new BigDecimal("200.00"))));
+                List.of(new OrderSummary.Line(9L, 10L, "Basic Tee", "M / Black", 2, new BigDecimal("100.00"),
+                        new BigDecimal("200.00"), 2, List.of())));
         return new PageResponse<>(List.of(order), 0, 10, 1, 1);
     }
 

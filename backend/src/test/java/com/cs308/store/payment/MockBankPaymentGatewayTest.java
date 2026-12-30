@@ -67,4 +67,15 @@ class MockBankPaymentGatewayTest {
     void luhnRejectsInvalidNumbers(String card) {
         assertThat(MockBankPaymentGateway.passesLuhn(card)).isFalse();
     }
+
+    /** SCRUM-66. */
+    @Test
+    void refundsAKnownPayment() {
+        assertThat(bank.refund("MOCK-1", new BigDecimal("80.00"))).startsWith("MOCK-REFUND-").hasSizeLessThanOrEqualTo(64);
+    }
+
+    @Test
+    void refundWithoutAPaymentIsRefused() {
+        assertThatThrownBy(() -> bank.refund(" ", new BigDecimal("80.00"))).isInstanceOf(IllegalArgumentException.class);
+    }
 }

@@ -25,16 +25,19 @@ public class OrderHistoryService {
     private final OrderRepository orders;
     private final OrderItemRepository orderItems;
     private final InvoiceRepository invoices;
+    private final ReturnRequestRepository returns;
 
-    public OrderHistoryService(OrderRepository orders, OrderItemRepository orderItems, InvoiceRepository invoices) {
+    public OrderHistoryService(OrderRepository orders, OrderItemRepository orderItems, InvoiceRepository invoices,
+            ReturnRequestRepository returns) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.invoices = invoices;
+        this.returns = returns;
     }
 
     /**
-     * One page of the orders of userId, newest first, each with its invoice number. The lines and
-     * invoices of the whole page are loaded in one query each instead of one query per order.
+     * One page of the orders of userId, newest first, each with its invoice number. The lines,
+     * invoices and returns of the whole page are loaded in one query each instead of one query per order.
      *
      * @param userId always the id from the token, so a customer can only see their own orders
      */
@@ -46,14 +49,18 @@ public class OrderHistoryService {
 
         List<Long> orderIds = result.getContent().stream().map(Order::getId).toList();
         if (orderIds.isEmpty()) {
-            return PageResponse.from(result, order -> OrderSummary.from(order, null, List.of()));
+            return PageResponse.from(result, order -> OrderSummary.from(order, null, List.of(), Map.of()));
         }
-        Map<Long, List<OrderItem>> linesByOrder = orderItems.findByOrderIdInOrderByIdAsc(orderIds).stream()
+        List<OrderItem> lines = orderItems.findByOrderIdInOrderByIdAsc(orderIds);
+        Map<Long, List<OrderItem>> linesByOrder = lines.stream()
                 .collect(Collectors.groupingBy(OrderItem::getOrderId));
         Map<Long, Invoice> invoiceByOrder = invoices.findByOrderIdIn(orderIds).stream()
                 .collect(Collectors.toMap(Invoice::getOrderId, Function.identity()));
+        Map<Long, List<ReturnRequest>> returnsByItem = returns
+                .findByOrderItemIdInOrderByIdAsc(lines.stream().map(OrderItem::getId).toList()).stream()
+                .collect(Collectors.groupingBy(ReturnRequest::getOrderItemId));
 
         return PageResponse.from(result, order -> OrderSummary.from(order, invoiceByOrder.get(order.getId()),
-                linesByOrder.getOrDefault(order.getId(), List.of())));
+                linesByOrder.getOrDefault(order.getId(), List.of()), returnsByItem));
     }
 }
