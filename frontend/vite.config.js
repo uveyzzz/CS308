@@ -9,6 +9,8 @@ export default defineConfig({
     // sees one origin and no CORS setup is needed in the frontend code.
     proxy: {
       '/api': 'http://localhost:8080',
+      // Live chat WebSocket (docs/LIVE_CHAT.md).
+      '/ws': { target: 'http://localhost:8080', ws: true },
     },
   },
   test: {
