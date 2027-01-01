@@ -112,7 +112,11 @@ Send the same credentials in the STOMP **CONNECT** headers: `Authorization: Bear
 
 A subscription the caller is not allowed to make is refused with a STOMP ERROR frame.
 
-Example with `@stomp/stompjs`:
+In the frontend, `useChatSocket` (`src/chat/useChatSocket.js`) does this, with reconnecting, for
+agents, customers and guests. `MessageList` and `MessageComposer` (`src/components/chat`) show the
+messages and send new ones.
+
+What it does, with `@stomp/stompjs`:
 
 ```js
 import { Client } from '@stomp/stompjs'

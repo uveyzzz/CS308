@@ -1,0 +1,260 @@
+/* The support agent's area (SCRUM-74): lists, chat and customer side by side. */
+
+.support-desk {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.support-desk:has(.support-customer) {
+  grid-template-columns: 290px minmax(0, 1fr) 300px;
+}
+
+.support-lists {
+  display: grid;
+  gap: 16px;
+}
+
+.support-list,
+.support-chat,
+.support-customer {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.support-list,
+.support-customer {
+  padding: 18px;
+}
+
+.support-list h2,
+.support-chat h2,
+.support-customer h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.support-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.support-count {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sun);
+  font-family: 'Plus Jakarta Sans Variable', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.support-list ul,
+.support-customer ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.support-list ul {
+  gap: 8px;
+  max-height: 340px;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.support-list li {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+}
+
+.support-list li.is-open {
+  border-color: var(--ink);
+}
+
+.support-list li .dark-button {
+  justify-self: start;
+  margin: 0 12px 12px;
+  padding: 8px 18px;
+  font-size: 0.9rem;
+}
+
+.support-list li .dark-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.support-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.support-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.support-item-head strong,
+.support-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.support-item-head time {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.support-item-text {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.support-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.support-tag--new {
+  background: var(--red);
+  color: var(--surface);
+}
+
+.support-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.support-chat {
+  display: flex;
+  flex-direction: column;
+  height: clamp(420px, calc(100vh - 290px), 760px);
+  overflow: hidden;
+}
+
+.support-hint {
+  margin: auto;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.support-hint.form-error {
+  color: var(--sale);
+}
+
+.support-chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.support-chat-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.support-chat-foot {
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.support-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.support-customer {
+  display: grid;
+  gap: 18px;
+  max-height: clamp(420px, calc(100vh - 290px), 760px);
+  overflow-y: auto;
+}
+
+.support-customer h3 {
+  margin: 0 0 6px;
+}
+
+.support-customer li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.support-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.support-profile {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.support-profile dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.support-profile dd {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .support-desk,
+  .support-desk:has(.support-customer) {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .support-customer {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .support-desk,
+  .support-desk:has(.support-customer) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .support-chat {
+    height: 75vh;
+  }
+}

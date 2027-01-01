@@ -4,7 +4,6 @@ import ProtectedRoute from './auth/ProtectedRoute'
 import CartProvider from './cart/CartProvider'
 import { ADMIN_AREAS } from './auth/adminAreas'
 import Layout from './components/Layout'
-import AdminPage from './pages/AdminPage'
 import CatalogCategoriesPage from './pages/admin/CatalogCategoriesPage'
 import CatalogProductsPage from './pages/admin/CatalogProductsPage'
 import DeliveryListPage from './pages/admin/DeliveryListPage'
@@ -15,6 +14,7 @@ import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReturnsPage from './pages/admin/ReturnsPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import SalesAdminPage from './pages/admin/SalesAdminPage'
+import SupportPage from './pages/admin/SupportPage'
 import CartPage from './pages/CartPage'
 import CategoryPage from './pages/CategoryPage'
 import CheckoutPage from './pages/CheckoutPage'
@@ -55,7 +55,7 @@ export default function App() {
               <Route path="account/orders" element={<OrderHistoryPage />} />
               <Route path="account/wishlist" element={<WishlistPage />} />
             </Route>
-            {ADMIN_AREAS.map(({ role, path, label }) => (
+            {ADMIN_AREAS.map(({ role, path }) => (
               <Route key={path} element={<ProtectedRoute roles={[role]} />}>
                 {role === 'PRODUCT_MANAGER' ? (
                   // The product manager's area has one tab per job (see ProductAdminPage).
@@ -78,7 +78,8 @@ export default function App() {
                     <Route path="returns" element={<ReturnsPage />} />
                   </Route>
                 ) : (
-                  <Route path={path} element={<AdminPage title={label} />} />
+                  // The support agent's live chats (SCRUM-74).
+                  <Route path={path} element={<SupportPage />} />
                 )}
               </Route>
             ))}
