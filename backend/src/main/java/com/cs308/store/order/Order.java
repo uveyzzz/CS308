@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 
+import com.cs308.store.common.AddressConverter;
+
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -40,9 +43,12 @@ public class Order {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
+    /** Both addresses are stored encrypted (SCRUM-83); these fields always hold the plain text. */
+    @Convert(converter = AddressConverter.class)
     @Column(nullable = false)
     private String shippingAddress;
 
+    @Convert(converter = AddressConverter.class)
     @Column(nullable = false)
     private String billingAddress;
 

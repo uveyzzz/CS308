@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
 
+import com.cs308.store.common.AddressConverter;
 import com.cs308.store.common.TaxIdConverter;
 
 import jakarta.persistence.Column;
@@ -41,10 +42,13 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    /** Stored encrypted, like the billing address (SCRUM-83); these fields always hold the plain text. */
+    @Convert(converter = AddressConverter.class)
     @Column
     private String homeAddress;
 
     /** The default billing address for checkout (SCRUM-52). The order keeps its own copy. */
+    @Convert(converter = AddressConverter.class)
     @Column
     private String billingAddress;
 
