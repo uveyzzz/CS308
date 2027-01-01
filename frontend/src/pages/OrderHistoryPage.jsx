@@ -65,7 +65,7 @@ function CancelOrder({ orderId, busy, onCancel }) {
   }
   return (
     <div className="order-cancel-confirm" role="group" aria-label={`Cancel order #${orderId}?`}>
-      <span>Cancel this order? This cannot be undone.</span>
+      <span>Cancel this order? The money goes back to your card. This cannot be undone.</span>
       <button type="button" className="order-cancel-button" disabled={busy} onClick={onCancel}>
         {busy ? 'Cancelling…' : 'Yes, cancel it'}
       </button>
@@ -80,7 +80,7 @@ function CancelOrder({ orderId, busy, onCancel }) {
  * The customer's past orders and where each one is (requirement 3, SCRUM-39). Newest first,
  * one card per order with its lines. The status comes from the backend, so a change made by a
  * product manager shows up the next time the page loads. An order that is still processing can be
- * cancelled here (SCRUM-61), and products of a delivered order can be returned (SCRUM-66).
+ * cancelled here, with a refund (SCRUM-61, SCRUM-79), and products of a delivered order can be returned (SCRUM-66).
  */
 export default function OrderHistoryPage() {
   const [page, setPage] = useState(0)
@@ -112,7 +112,7 @@ export default function OrderHistoryPage() {
     setNotice(null)
     try {
       await cancelOrder(orderId)
-      setNotice({ orderId, kind: 'success', text: 'Your order was cancelled.' })
+      setNotice({ orderId, kind: 'success', text: 'Your order was cancelled and the money goes back to your card.' })
     } catch (error) {
       setNotice({ orderId, kind: 'error', text: `Could not cancel the order: ${error.message}` })
     } finally {

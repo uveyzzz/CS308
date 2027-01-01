@@ -121,8 +121,8 @@ public class OrderService {
     }
 
     /**
-     * Cancels the customer's own order and undoes what placing it did to the catalog, all in one
-     * transaction.
+     * Cancels the customer's own order, undoes what placing it did to the catalog and gives the
+     * money back (SCRUM-79), all in one transaction.
      *
      * 1. Lock the order row. DeliveryService locks the same row, so if a product manager ships the
      *    order at the same moment, one of the two waits and then sees the new status. A double click
@@ -130,6 +130,8 @@ public class OrderService {
      * 2. Only a PROCESSING order can be cancelled, anything else is a 409.
      * 3. Give the stock back per variant, then lower the sales count per product. Both go in
      *    ascending id order, the same order place() uses, so the two cannot deadlock.
+     * 4. Refund the full amount last, like ReturnService: if the bank fails, everything above is
+     *    rolled back and the order stays as it was.
      *
      * The order, its lines and its invoice stay in the database as a record.
      *
@@ -157,6 +159,7 @@ public class OrderService {
         order.cancel();
         quantities.forEach(variants::increaseStock);
         soldPerProduct.forEach(variants::decreaseSalesCount);
+        paymentGateway.refund(order.getPaymentRef(), order.getTotalAmount());
         return OrderStatusResponse.from(order);
     }
 

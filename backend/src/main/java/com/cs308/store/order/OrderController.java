@@ -36,8 +36,8 @@ public class OrderController {
     }
 
     /**
-     * POST /api/orders/5/cancel (SCRUM-61): 200 with the new status, 404 if the customer has no such
-     * order, 409 if it is already in transit, delivered or cancelled.
+     * POST /api/orders/5/cancel (SCRUM-61): cancels the order and refunds the card. 200 with the new
+     * status, 404 if the customer has no such order, 409 if it is already in transit, delivered or cancelled.
      */
     @PostMapping("/{orderId}/cancel")
     public OrderStatusResponse cancel(@AuthenticationPrincipal Long userId, @PathVariable long orderId) {

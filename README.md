@@ -141,9 +141,9 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 - `GET /api/orders/mine?page=0&size=10` returns the logged-in customer's order history, newest first (max 50 per page):
   status, total, dates, lines and `invoiceNumber`. The customer comes from the token; there is no user id parameter.
   Every `GET /api/orders/**` endpoint is for customers only (403 for staff). The page is `/account/orders` ("My orders").
-- `POST /api/orders/{id}/cancel` cancels the customer's own order while it is `PROCESSING`. The stock goes back and the
-  sales count goes down in the same transaction. 409 once it is in transit, delivered or cancelled; 404 for another
-  customer's order. The invoice stays as a record, and cancelling does not refund the card.
+- `POST /api/orders/{id}/cancel` cancels the customer's own order while it is `PROCESSING`. The stock goes back, the
+  sales count goes down and the card is refunded in full, in the same transaction: if the refund fails, the order is not
+  cancelled. 409 once it is in transit, delivered or cancelled; 404 for another customer's order. The invoice stays as a record.
 - `POST /api/orders/{id}/returns` with `{ "orderItemId", "quantity", "reason" }` asks to return products of the customer's
   own delivered order, up to 30 days after the purchase. The refund is the price paid on the order line.
 - `GET /api/admin/sales/returns?open=true` lists the returns for the sales manager (oldest first, `open` is optional).

@@ -44,6 +44,7 @@ class OrderCancelTest {
     private OrderRepository orders;
     private OrderItemRepository orderItems;
     private ProductVariantRepository variants;
+    private PaymentGateway paymentGateway;
     private OrderService service;
 
     @BeforeEach
@@ -51,8 +52,9 @@ class OrderCancelTest {
         orders = mock(OrderRepository.class);
         orderItems = mock(OrderItemRepository.class);
         variants = mock(ProductVariantRepository.class);
+        paymentGateway = mock(PaymentGateway.class);
         service = new OrderService(orders, orderItems, mock(InvoiceRepository.class), variants,
-                mock(PaymentGateway.class), mock(ApplicationEventPublisher.class), mock(UserRepository.class));
+                paymentGateway, mock(ApplicationEventPublisher.class), mock(UserRepository.class));
     }
 
     /** The customer's order in the given status. The status is set directly to skip the earlier steps. */
@@ -78,6 +80,7 @@ class OrderCancelTest {
     private void nothingWasGivenBack() {
         verify(variants, never()).increaseStock(anyLong(), anyInt());
         verify(variants, never()).decreaseSalesCount(anyLong(), anyInt());
+        verify(paymentGateway, never()).refund(any(), any());
     }
 
     @Test
@@ -147,7 +150,7 @@ class OrderCancelTest {
     }
 
     @Test
-    void cancellingTwiceGivesTheStockBackOnlyOnce() {
+    void cancellingTwiceGivesTheStockAndTheMoneyBackOnlyOnce() {
         orderIn(OrderStatus.PROCESSING);
         given(orderItems.findByOrderId(ORDER)).willReturn(List.of(line(TEE_M, 2)));
 
@@ -156,6 +159,33 @@ class OrderCancelTest {
 
         // verify without a count means exactly once
         verify(variants).increaseStock(TEE_M, 2);
+        verify(paymentGateway).refund("PAY-1", new BigDecimal("200.00"));
+    }
+
+    /** SCRUM-79: the bank is asked last, so nothing after it can fail once the money is back. */
+    @Test
+    void theFullAmountIsRefundedAfterTheStockWentBack() {
+        orderIn(OrderStatus.PROCESSING);
+        given(orderItems.findByOrderId(ORDER)).willReturn(List.of(line(TEE_M, 2)));
+        given(variants.findAllById(any())).willReturn(List.of(variant(TEE_M, TEE_PRODUCT)));
+
+        service.cancel(USER, ORDER);
+
+        InOrder order = inOrder(variants, paymentGateway);
+        order.verify(variants).increaseStock(TEE_M, 2);
+        order.verify(variants).decreaseSalesCount(TEE_PRODUCT, 2);
+        order.verify(paymentGateway).refund("PAY-1", new BigDecimal("200.00"));
+    }
+
+    /** SCRUM-79: the exception leaves cancel(), and that is what makes Spring roll everything back. */
+    @Test
+    void aFailedRefundStopsTheCancel() {
+        orderIn(OrderStatus.PROCESSING);
+        given(paymentGateway.refund(any(), any())).willThrow(new IllegalStateException("The bank is down"));
+
+        assertThatThrownBy(() -> service.cancel(USER, ORDER))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The bank is down");
     }
 
     @Test
