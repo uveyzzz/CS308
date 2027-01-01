@@ -333,7 +333,7 @@ describe('OrderHistoryPage', () => {
 
     it('shows where each return is', async () => {
       const returns = [
-        { id: 1, quantity: 1, status: 'REFUNDED', refundAmount: 150 },
+        { id: 1, quantity: 1, status: 'REFUNDED', refundAmount: 150, invoiceNumber: 'RET-2026-000001' },
         { id: 2, quantity: 2, status: 'APPROVED', refundAmount: 300 },
       ]
       mockApi({
@@ -345,6 +345,24 @@ describe('OrderHistoryPage', () => {
       expect(await screen.findByText('1 × Refunded ($150.00)')).toBeInTheDocument()
       expect(screen.getByText('2 × Return approved, please send the product back ($300.00)')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Return Basic Tee' })).not.toBeInTheDocument()
+      // Only the refunded return has an invoice (SCRUM-76).
+      expect(screen.getAllByRole('button', { name: /^Return invoice/ })).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Return invoice RET-2026-000001 (PDF)' })).toBeInTheDocument()
+    })
+
+    it('says so when the return invoice cannot be downloaded', async () => {
+      const returns = [{ id: 1, quantity: 1, status: 'REFUNDED', refundAmount: 150, invoiceNumber: 'RET-2026-000001' }]
+      mockApi({
+        'GET /api/me': [200, USER],
+        [FIRST_PAGE]: page([{ ...DELIVERED, items: [{ ...LINE, returnableQuantity: 0, returns }] }]),
+        'GET /api/orders/4/returns/1/invoice/pdf': [404, { status: 404, message: 'Invoice not found' }],
+      })
+      const user = userEvent.setup()
+      renderApp('/account/orders')
+
+      await user.click(await screen.findByRole('button', { name: 'Return invoice RET-2026-000001 (PDF)' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Invoice not found')
     })
   })
 })

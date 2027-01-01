@@ -33,13 +33,14 @@ public class SalesInvoiceController {
 
     /**
      * GET /api/admin/sales/invoices?from=2026-12-01&to=2026-12-31: newest first, both days included.
+     * type=SALE or type=RETURN lists only that kind (SCRUM-76).
      * A missing or unreadable date, or an end before the start, is a 400 on that field.
      */
     @GetMapping
     public PageResponse<SalesInvoiceRow> invoices(@RequestParam(required = false) String from,
-            @RequestParam(required = false) String to, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return salesInvoiceService.invoices(from, to, page, size);
+            @RequestParam(required = false) String to, @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return salesInvoiceService.invoices(from, to, type, page, size);
     }
 
     /** GET /api/admin/sales/invoices/3: one invoice, the same JSON a customer gets for their own order. */

@@ -30,7 +30,7 @@ public record OrderSummary(Long id, OrderStatus status, BigDecimal totalAmount, 
      * @param returnsByItem the returns of each order line, by order line id
      */
     public static OrderSummary from(Order order, Invoice invoice, List<OrderItem> items,
-            Map<Long, List<ReturnRequest>> returnsByItem) {
+            Map<Long, List<ReturnSummary>> returnsByItem) {
         boolean returnable = order.isReturnable(Instant.now());
         List<Line> lines = items.stream()
                 .map(item -> line(item, returnable, returnsByItem.getOrDefault(item.getId(), List.of())))
@@ -40,10 +40,9 @@ public record OrderSummary(Long id, OrderStatus status, BigDecimal totalAmount, 
                 invoice == null ? null : invoice.getInvoiceNumber(), lines);
     }
 
-    private static Line line(OrderItem item, boolean returnable, List<ReturnRequest> returns) {
+    private static Line line(OrderItem item, boolean returnable, List<ReturnSummary> returns) {
         return new Line(item.getId(), item.getVariantId(), item.getProductName(), item.getVariantLabel(),
                 item.getQuantity(), item.getUnitPrice(), item.lineTotal(),
-                returnable ? ReturnService.quantityLeft(item, returns) : 0,
-                returns.stream().map(ReturnSummary::from).toList());
+                returnable ? ReturnService.quantityLeft(item, returns) : 0, returns);
     }
 }

@@ -9,5 +9,13 @@ import java.time.Instant;
  * price change never changes it.
  */
 public record SalesInvoiceRow(Long invoiceId, String invoiceNumber, Instant issuedAt, Long orderId,
-        String customerName, String customerEmail, BigDecimal totalAmount, OrderStatus orderStatus) {
+        String customerName, String customerEmail, BigDecimal totalAmount, OrderStatus orderStatus,
+        InvoiceType type) {
+
+    /** Used by the query in InvoiceRepository: the type follows from the return the invoice belongs to. */
+    public SalesInvoiceRow(Long invoiceId, String invoiceNumber, Instant issuedAt, Long orderId, String customerName,
+            String customerEmail, BigDecimal totalAmount, OrderStatus orderStatus, Long returnRequestId) {
+        this(invoiceId, invoiceNumber, issuedAt, orderId, customerName, customerEmail, totalAmount, orderStatus,
+                InvoiceType.of(returnRequestId));
+    }
 }

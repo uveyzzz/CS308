@@ -129,4 +129,59 @@ describe('InvoiceListPage (SCRUM-63)', () => {
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
     expect(listRequests(fetchSpy).at(-1)).toBe('/api/admin/sales/invoices?from=2026-12-01&to=2026-12-31&page=1&size=20')
   })
+
+  // SCRUM-76: refunds have their own invoices in the same list.
+  describe('kind of invoice', () => {
+    const REFUND = {
+      ...INVOICE,
+      invoiceId: 9,
+      invoiceNumber: 'RET-2026-000003',
+      totalAmount: 79.9,
+      orderStatus: 'DELIVERED',
+      type: 'RETURN',
+    }
+    const RANGE = '/admin/sales/invoices?from=2026-12-01&to=2026-12-31'
+
+    it('marks a return invoice and shows its amount with a minus', async () => {
+      openAsManager(RANGE, { [DECEMBER]: pageOf([{ ...INVOICE, type: 'SALE' }, REFUND]) })
+
+      const refund = await screen.findByRole('row', { name: 'Invoice RET-2026-000003' })
+      expect(within(refund).getByText('Return')).toBeInTheDocument()
+      expect(within(refund).getByText('-$79.90')).toBeInTheDocument()
+      const sale = screen.getByRole('row', { name: 'Invoice INV-2026-000042' })
+      expect(within(sale).queryByText('Return')).not.toBeInTheDocument()
+      expect(within(sale).getByText('$279.80')).toBeInTheDocument()
+    })
+
+    it('filters by kind and keeps the dates', async () => {
+      openAsManager(RANGE, {
+        [DECEMBER]: pageOf([INVOICE, REFUND]),
+        [`${DECEMBER}&type=RETURN`]: pageOf([REFUND]),
+      })
+      await screen.findByRole('row', { name: 'Invoice INV-2026-000042' })
+      expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+
+      await userEvent.click(screen.getByRole('button', { name: 'Returns' }))
+
+      expect(await screen.findByText('1 return invoice from 1 Dec 2026 to 31 Dec 2026, newest first.')).toBeInTheDocument()
+      expect(screen.queryByRole('row', { name: 'Invoice INV-2026-000042' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Returns' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('keeps the kind when the dates change', async () => {
+      const fetchSpy = openAsManager(`${RANGE}&type=SALE`, { [`${DECEMBER}&type=SALE`]: pageOf([INVOICE]) })
+      await screen.findByRole('row', { name: 'Invoice INV-2026-000042' })
+
+      const from = screen.getByLabelText('From')
+      await userEvent.clear(from)
+      await userEvent.type(from, '2026-12-05')
+      await userEvent.click(screen.getByRole('button', { name: 'Show invoices' }))
+
+      await vi.waitFor(() =>
+        expect(listRequests(fetchSpy).at(-1)).toBe(
+          '/api/admin/sales/invoices?from=2026-12-05&to=2026-12-31&page=0&size=20&type=SALE',
+        ),
+      )
+    })
+  })
 })

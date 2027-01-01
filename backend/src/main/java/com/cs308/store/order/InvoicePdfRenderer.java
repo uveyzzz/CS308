@@ -20,7 +20,8 @@ import com.lowagie.text.pdf.PdfWriter;
 
 /**
  * Draws an invoice as a one-page A4 PDF with OpenPDF (requirement 4, SCRUM-36). It only lays out
- * what InvoiceResponse already holds, so the PDF and the JSON always show the same numbers.
+ * what InvoiceResponse already holds, so the PDF and the JSON always show the same numbers. A return
+ * invoice (SCRUM-76) has the same layout; only the words say that the money went back.
  */
 @Component
 public class InvoicePdfRenderer {
@@ -42,6 +43,7 @@ public class InvoicePdfRenderer {
     }
 
     public byte[] render(InvoiceResponse invoice) {
+        boolean isReturn = invoice.type() == InvoiceType.RETURN;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 48, 48, 48, 48);
         try {
@@ -49,7 +51,7 @@ public class InvoicePdfRenderer {
             document.open();
 
             document.add(new Paragraph("CS308 Store", title));
-            document.add(new Paragraph("Invoice " + invoice.invoiceNumber(), bold));
+            document.add(new Paragraph((isReturn ? "Return invoice " : "Invoice ") + invoice.invoiceNumber(), bold));
             document.add(new Paragraph("Date: " + DATE.format(invoice.issuedAt()), normal));
             document.add(new Paragraph("Order: #" + invoice.orderId(), normal));
             document.add(new Paragraph(" ", normal));
@@ -60,12 +62,13 @@ public class InvoicePdfRenderer {
             }
             document.add(new Paragraph("Billing address: " + invoice.billingAddress(), normal));
             document.add(new Paragraph("Shipping address: " + invoice.shippingAddress(), normal));
-            document.add(new Paragraph("Paid with card ending in " + invoice.cardLast4(), normal));
+            document.add(new Paragraph((isReturn ? "Refunded to card ending in " : "Paid with card ending in ")
+                    + invoice.cardLast4(), normal));
             document.add(new Paragraph(" ", normal));
 
             document.add(linesTable(invoice));
 
-            Paragraph total = new Paragraph("Total: " + money(invoice.totalAmount()), title);
+            Paragraph total = new Paragraph((isReturn ? "Total refund: " : "Total: ") + money(invoice.totalAmount()), title);
             total.setAlignment(Element.ALIGN_RIGHT);
             total.setSpacingBefore(12);
             document.add(total);

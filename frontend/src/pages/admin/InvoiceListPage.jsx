@@ -8,6 +8,14 @@ import { formatPrice } from '../../utils/money'
 // Without dates in the address, the list opens on the last 30 days, today included.
 const DEFAULT_DAYS = 30
 
+// Sales and return invoices share the list (SCRUM-76); '' shows both.
+const TYPES = [
+  { value: '', label: 'All' },
+  { value: 'SALE', label: 'Sales' },
+  { value: 'RETURN', label: 'Returns' },
+]
+const TYPE_NAMES = { '': 'invoice', SALE: 'sales invoice', RETURN: 'return invoice' }
+
 const STATUS_LABELS = {
   PROCESSING: 'Processing',
   IN_TRANSIT: 'In transit',
@@ -34,7 +42,8 @@ function formatDay(day) {
 
 /**
  * The Invoices tab of sales management (SCRUM-63, requirement 11): every invoice issued between
- * two days, newest first. The range and the page are kept in the address (?from=&to=&page=), so
+ * two days, newest first, sales and refunds together or one kind only (SCRUM-76). The range, the
+ * kind and the page are kept in the address (?from=&to=&type=&page=), so
  * the browser's back button and a copied link bring the same list back.
  *
  * area: 'sales' (default) or 'products'. The product manager's Invoices tab (SCRUM-80) is this
@@ -46,15 +55,16 @@ export default function InvoiceListPage({ area = 'sales' }) {
   const [today] = useState(() => new Date())
   const from = isDay(params.get('from')) ? params.get('from') : daysBefore(today, DEFAULT_DAYS - 1)
   const to = isDay(params.get('to')) ? params.get('to') : toDay(today)
+  const type = TYPES.some((t) => t.value === params.get('type')) ? params.get('type') : ''
   const page = Math.max(1, Number(params.get('page')) || 1)
 
   const [formErrors, setFormErrors] = useState({})
   const [state, setState] = useState({ key: null, rows: [], total: 0, totalPages: 1, error: null })
-  const key = `${from}:${to}:${page}`
+  const key = `${from}:${to}:${type}:${page}`
 
   useEffect(() => {
     let cancelled = false
-    fetchSalesInvoices({ from, to, page: page - 1, area })
+    fetchSalesInvoices({ from, to, type, page: page - 1, area })
       .then((data) => {
         if (cancelled) return
         setState({
@@ -74,7 +84,7 @@ export default function InvoiceListPage({ area = 'sales' }) {
     return () => {
       cancelled = true
     }
-  }, [key, from, to, page, area])
+  }, [key, from, to, type, page, area])
 
   function search(event) {
     event.preventDefault()
@@ -84,13 +94,17 @@ export default function InvoiceListPage({ area = 'sales' }) {
     const errors = checkDayRange(nextFrom, nextTo)
     setFormErrors(errors)
     if (Object.keys(errors).length > 0) return
-    // A new range starts again from the first page.
-    setParams({ from: nextFrom, to: nextTo })
+    // A new range starts again from the first page and keeps the kind of invoice.
+    setParams({ from: nextFrom, to: nextTo, ...(type ? { type } : {}) })
   }
 
-  /** The address of a page of this range: ?from=…&to=…, plus &page=… after the first page. */
+  function changeType(next) {
+    setParams({ from, to, ...(next ? { type: next } : {}) })
+  }
+
+  /** The address of a page of this list: ?from=…&to=…, plus &type=… and &page=… when they are needed. */
   function listParams(pageNumber) {
-    return { from, to, ...(pageNumber > 1 ? { page: String(pageNumber) } : {}) }
+    return { from, to, ...(type ? { type } : {}), ...(pageNumber > 1 ? { page: String(pageNumber) } : {}) }
   }
 
   function goTo(next) {
@@ -112,12 +126,20 @@ export default function InvoiceListPage({ area = 'sales' }) {
         </button>
       </form>
 
+      <div className="filter-group" role="group" aria-label="Kind of invoice">
+        {TYPES.map((t) => (
+          <button key={t.value} type="button" aria-pressed={type === t.value} onClick={() => changeType(t.value)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <p className="admin-intro" role="status">
         {loading
           ? 'Loading invoices…'
           : error
             ? null
-            : `${total === 1 ? '1 invoice' : `${total} invoices`} from ${formatDay(from)} to ${formatDay(to)}, newest first.`}
+            : `${total} ${TYPE_NAMES[type]}${total === 1 ? '' : 's'} from ${formatDay(from)} to ${formatDay(to)}, newest first.`}
       </p>
 
       {error && (
@@ -154,6 +176,7 @@ export default function InvoiceListPage({ area = 'sales' }) {
                     >
                       {row.invoiceNumber}
                     </Link>
+                    {row.type === 'RETURN' && <span className="cell-sub">Return</span>}
                   </td>
                   <td className="nowrap">{ISSUED_AT.format(new Date(row.issuedAt))}</td>
                   <td>
@@ -166,7 +189,11 @@ export default function InvoiceListPage({ area = 'sales' }) {
                       {STATUS_LABELS[row.orderStatus] ?? row.orderStatus}
                     </span>
                   </td>
-                  <td className="num">{formatPrice(row.totalAmount)}</td>
+                  <td className="num">
+                    {/* Money that went back to the customer is shown with a minus. */}
+                    {row.type === 'RETURN' && '-'}
+                    {formatPrice(row.totalAmount)}
+                  </td>
                 </tr>
               ))}
             </tbody>

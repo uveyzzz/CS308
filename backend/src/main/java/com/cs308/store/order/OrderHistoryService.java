@@ -56,11 +56,24 @@ public class OrderHistoryService {
                 .collect(Collectors.groupingBy(OrderItem::getOrderId));
         Map<Long, Invoice> invoiceByOrder = invoices.findByOrderIdIn(orderIds).stream()
                 .collect(Collectors.toMap(Invoice::getOrderId, Function.identity()));
-        Map<Long, List<ReturnRequest>> returnsByItem = returns
-                .findByOrderItemIdInOrderByIdAsc(lines.stream().map(OrderItem::getId).toList()).stream()
-                .collect(Collectors.groupingBy(ReturnRequest::getOrderItemId));
+        Map<Long, List<ReturnSummary>> returnsByItem = returnsByItem(lines);
 
         return PageResponse.from(result, order -> OrderSummary.from(order, invoiceByOrder.get(order.getId()),
                 linesByOrder.getOrDefault(order.getId(), List.of()), returnsByItem));
+    }
+
+    /** The returns of the given order lines (SCRUM-66), refunded ones with their invoice number (SCRUM-76). */
+    private Map<Long, List<ReturnSummary>> returnsByItem(List<OrderItem> lines) {
+        List<ReturnRequest> requests = returns
+                .findByOrderItemIdInOrderByIdAsc(lines.stream().map(OrderItem::getId).toList());
+        if (requests.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> numberByReturn = invoices
+                .findByReturnRequestIdIn(requests.stream().map(ReturnRequest::getId).toList()).stream()
+                .collect(Collectors.toMap(Invoice::getReturnRequestId, Invoice::getInvoiceNumber));
+        return requests.stream()
+                .map(request -> ReturnSummary.from(request, numberByReturn.get(request.getId())))
+                .collect(Collectors.groupingBy(ReturnSummary::orderItemId));
     }
 }

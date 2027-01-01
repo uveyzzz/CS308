@@ -1,5 +1,6 @@
 package com.cs308.store.order;
 
+import java.time.Instant;
 import java.time.ZoneId;
 
 /**
@@ -17,5 +18,10 @@ public final class InvoiceNumbers {
     public static String of(Order order) {
         int year = order.getCreatedAt().atZone(STORE_ZONE).getYear();
         return String.format("INV-%d-%06d", year, order.getId());
+    }
+
+    /** Return invoices (SCRUM-76) have their own series, such as RET-2026-000003, from the return's id. */
+    static String ofReturn(long returnId, Instant issuedAt) {
+        return String.format("RET-%d-%06d", issuedAt.atZone(STORE_ZONE).getYear(), returnId);
     }
 }

@@ -30,6 +30,7 @@ class InvoiceServiceTest {
     private OrderItemRepository orderItems;
     private InvoiceRepository invoices;
     private UserRepository users;
+    private ReturnRequestRepository returns;
     private InvoicePdfRenderer pdfRenderer;
     private InvoiceService service;
 
@@ -39,8 +40,9 @@ class InvoiceServiceTest {
         orderItems = mock(OrderItemRepository.class);
         invoices = mock(InvoiceRepository.class);
         users = mock(UserRepository.class);
+        returns = mock(ReturnRequestRepository.class);
         pdfRenderer = mock(InvoicePdfRenderer.class);
-        service = new InvoiceService(orders, orderItems, invoices, users, pdfRenderer);
+        service = new InvoiceService(orders, orderItems, invoices, users, returns, pdfRenderer);
 
         Order order = new Order(OWNER, new BigDecimal("279.80"), "Tuzla, Istanbul", "Kadikoy, Istanbul", "1111", "MOCK-1");
         ReflectionTestUtils.setField(order, "id", ORDER_ID);
@@ -182,6 +184,63 @@ class InvoiceServiceTest {
 
         assertThat(pdf.fileName()).isEqualTo("INV-2026-000042.pdf");
         assertThat(pdf.content()).containsExactly(1, 2, 3);
+    }
+
+    // SCRUM-76: the invoice of a refund.
+
+    private static final long RETURN_ID = 3L;
+    private static final long RETURN_INVOICE_ID = 9L;
+
+    /** One of the two tees of the order was returned. */
+    private void oneTeeWasRefunded() {
+        OrderItem tee = orderItems.findByOrderIdOrderByIdAsc(ORDER_ID).get(0);
+        ReflectionTestUtils.setField(tee, "id", 20L);
+        ReturnRequest request = new ReturnRequest(tee, 1, null);
+        ReflectionTestUtils.setField(request, "id", RETURN_ID);
+        Invoice invoice = Invoice.forReturn(ORDER_ID, request, "12345678901");
+        ReflectionTestUtils.setField(invoice, "id", RETURN_INVOICE_ID);
+        given(orderItems.findById(20L)).willReturn(Optional.of(tee));
+        given(returns.findById(RETURN_ID)).willReturn(Optional.of(request));
+        given(invoices.findById(RETURN_INVOICE_ID)).willReturn(Optional.of(invoice));
+        given(invoices.findByReturnRequestId(RETURN_ID)).willReturn(Optional.of(invoice));
+        given(pdfRenderer.render(any())).willReturn(new byte[] { 1 });
+    }
+
+    @Test
+    void aReturnInvoiceHasOnlyTheReturnedItems() {
+        oneTeeWasRefunded();
+
+        InvoiceResponse invoice = service.getForSalesManager(RETURN_INVOICE_ID);
+
+        assertThat(invoice.type()).isEqualTo(InvoiceType.RETURN);
+        assertThat(invoice.invoiceNumber()).startsWith("RET-").endsWith("-000003");
+        assertThat(invoice.customerTaxId()).isEqualTo("12345678901");
+        assertThat(invoice.lines()).hasSize(1);
+        assertThat(invoice.lines().get(0).quantity()).isEqualTo(1);
+        assertThat(invoice.lines().get(0).unitPrice()).isEqualByComparingTo("79.90");
+        assertThat(invoice.totalAmount()).isEqualByComparingTo("79.90");
+    }
+
+    @Test
+    void onlyTheOwnerDownloadsAReturnInvoice() {
+        oneTeeWasRefunded();
+
+        assertThat(service.returnPdfForCustomer(OWNER, ORDER_ID, RETURN_ID).fileName()).startsWith("RET-");
+        assertThatThrownBy(() -> service.returnPdfForCustomer(OTHER_CUSTOMER, ORDER_ID, RETURN_ID))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    /** The return id alone is not enough: it has to belong to the order in the address. */
+    @Test
+    void aReturnOfAnotherOrderIsNotFound() {
+        oneTeeWasRefunded();
+        long otherOrder = 43L;
+        Order other = new Order(OWNER, new BigDecimal("10.00"), "Tuzla", "Tuzla", "1111", "MOCK-2");
+        ReflectionTestUtils.setField(other, "id", otherOrder);
+        given(orders.findById(otherOrder)).willReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> service.returnPdfForCustomer(OWNER, otherOrder, RETURN_ID))
+                .isInstanceOf(NotFoundException.class);
     }
 
     private static String catchMessage(Runnable call) {
