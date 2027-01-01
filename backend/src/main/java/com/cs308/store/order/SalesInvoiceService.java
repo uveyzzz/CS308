@@ -30,19 +30,33 @@ public class SalesInvoiceService {
      *
      * @param from first day, as YYYY-MM-DD
      * @param to   last day, as YYYY-MM-DD; not before from
+     * @param type SALE or RETURN for one kind of invoice (SCRUM-76); null or blank for both
      */
     @Transactional(readOnly = true)
-    public PageResponse<SalesInvoiceRow> invoices(String from, String to, int page, int size) {
+    public PageResponse<SalesInvoiceRow> invoices(String from, String to, String type, int page, int size) {
         LocalDate firstDay = parseDay("from", from);
         LocalDate lastDay = parseDay("to", to);
         if (lastDay.isBefore(firstDay)) {
             throw new FieldValidationException("to", "The end date cannot be before the start date");
         }
+        InvoiceType only = parseType(type);
         Instant start = firstDay.atStartOfDay(InvoiceNumbers.STORE_ZONE).toInstant();
         // The day after the last one, so every invoice of the last day is in the range.
         Instant end = lastDay.plusDays(1).atStartOfDay(InvoiceNumbers.STORE_ZONE).toInstant();
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
-        return PageResponse.from(invoices.findIssuedBetween(start, end, pageable), row -> row);
+        return PageResponse.from(invoices.findIssuedBetween(start, end, only != InvoiceType.RETURN,
+                only != InvoiceType.SALE, pageable), row -> row);
+    }
+
+    private static InvoiceType parseType(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return InvoiceType.valueOf(value.trim());
+        } catch (IllegalArgumentException e) {
+            throw new FieldValidationException("type", "Use SALE or RETURN");
+        }
     }
 
     private static LocalDate parseDay(String field, String value) {

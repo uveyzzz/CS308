@@ -61,7 +61,7 @@ class InvoiceEmailServiceTest {
                 "ada@example.com", null, "Tuzla, Istanbul", "Tuzla, Istanbul", "1111",
                 List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"),
                         new BigDecimal("159.80"))),
-                new BigDecimal("279.80"));
+                new BigDecimal("279.80"), InvoiceType.SALE);
 
         given(invoices.findByOrderId(ORDER)).willReturn(Optional.of(invoice));
         given(invoiceService.getForCustomer(CUSTOMER, ORDER)).willReturn(data);

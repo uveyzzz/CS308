@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { requestReturn } from '../api/orders'
+import { downloadReturnInvoicePdf, requestReturn } from '../api/orders'
 import { formatPrice } from '../utils/money'
 
 const RETURN_LABELS = {
@@ -10,7 +10,8 @@ const RETURN_LABELS = {
 }
 
 /**
- * The return part of one order line (SCRUM-66, requirement 16): the returns so far, and a button
+ * The return part of one order line (SCRUM-66, requirement 16): the returns so far, refunded ones
+ * with their invoice (SCRUM-76), and a button
  * that opens a small form while something can still be returned. The backend decides what can be
  * returned (returnableQuantity), so the 30-day rule is not repeated here.
  */
@@ -20,6 +21,7 @@ export default function ReturnItem({ orderId, item, onRequested }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [downloadError, setDownloadError] = useState(null)
 
   const returns = item.returns ?? []
   const left = item.returnableQuantity ?? 0
@@ -42,14 +44,33 @@ export default function ReturnItem({ orderId, item, onRequested }) {
     }
   }
 
+  async function downloadInvoice(r) {
+    setDownloadError(null)
+    try {
+      await downloadReturnInvoicePdf(orderId, r.id, r.invoiceNumber)
+    } catch (err) {
+      setDownloadError(err.message)
+    }
+  }
+
   return (
     <div className="order-return">
       {returns.map((r) => (
         <p key={r.id} className={`order-return-state order-return-state--${r.status.toLowerCase()}`}>
           {r.quantity} × {RETURN_LABELS[r.status] ?? r.status}
           {r.status !== 'REJECTED' && ` (${formatPrice(r.refundAmount)})`}
+          {r.invoiceNumber && (
+            <button type="button" className="link-button" onClick={() => downloadInvoice(r)}>
+              Return invoice {r.invoiceNumber} (PDF)
+            </button>
+          )}
         </p>
       ))}
+      {downloadError && (
+        <p className="form-error" role="alert">
+          Could not download the return invoice: {downloadError}
+        </p>
+      )}
 
       {left > 0 && !open && (
         <button type="button" className="link-button" aria-label={`Return ${item.productName}`} onClick={() => setOpen(true)}>

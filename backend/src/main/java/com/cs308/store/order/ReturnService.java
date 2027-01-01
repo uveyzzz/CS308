@@ -26,15 +26,18 @@ public class ReturnService {
     private final ReturnRequestRepository returns;
     private final OrderRepository orders;
     private final OrderItemRepository orderItems;
+    private final InvoiceRepository invoices;
     private final ProductVariantRepository variants;
     private final PaymentGateway paymentGateway;
     private final ApplicationEventPublisher events;
 
     public ReturnService(ReturnRequestRepository returns, OrderRepository orders, OrderItemRepository orderItems,
-            ProductVariantRepository variants, PaymentGateway paymentGateway, ApplicationEventPublisher events) {
+            InvoiceRepository invoices, ProductVariantRepository variants, PaymentGateway paymentGateway,
+            ApplicationEventPublisher events) {
         this.returns = returns;
         this.orders = orders;
         this.orderItems = orderItems;
+        this.invoices = invoices;
         this.variants = variants;
         this.paymentGateway = paymentGateway;
         this.events = events;
@@ -65,7 +68,9 @@ public class ReturnService {
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("This product is not in the order"));
 
-        int left = quantityLeft(item, returns.findByOrderItemIdInOrderByIdAsc(List.of(item.getId())));
+        int left = quantityLeft(item, returns.findByOrderItemIdInOrderByIdAsc(List.of(item.getId())).stream()
+                .map(earlier -> ReturnSummary.from(earlier, null))
+                .toList());
         if (left == 0) {
             throw new ConflictException("A return was already requested for this product");
         }
@@ -73,14 +78,14 @@ public class ReturnService {
             throw new FieldValidationException("quantity", "You can return at most " + left);
         }
         String reason = request.reason() == null || request.reason().isBlank() ? null : request.reason().trim();
-        return ReturnSummary.from(returns.save(new ReturnRequest(item, request.quantity(), reason)));
+        return ReturnSummary.from(returns.save(new ReturnRequest(item, request.quantity(), reason)), null);
     }
 
     /** How many items of the line can still be returned. A rejected return does not count. */
-    static int quantityLeft(OrderItem item, List<ReturnRequest> returnsOfItem) {
+    static int quantityLeft(OrderItem item, List<ReturnSummary> returnsOfItem) {
         int taken = returnsOfItem.stream()
-                .filter(r -> r.getStatus() != ReturnStatus.REJECTED)
-                .mapToInt(ReturnRequest::getQuantity)
+                .filter(r -> r.status() != ReturnStatus.REJECTED)
+                .mapToInt(ReturnSummary::quantity)
                 .sum();
         return Math.max(item.getQuantity() - taken, 0);
     }
@@ -100,8 +105,9 @@ public class ReturnService {
      * the product is back in the store.
      *
      * The refund is one transaction. The row is locked first, so a double click pays once. The stock
-     * goes back to the same variant, and the bank is called last: if it fails, the stock change is
-     * rolled back too. The customer is emailed after the commit (ReturnMailListener).
+     * goes back to the same variant, the return invoice is created (SCRUM-76), and the bank is called
+     * last: if it fails, everything is rolled back. The customer is emailed after the commit
+     * (ReturnMailListener).
      */
     @Transactional
     public ReturnSummary changeStatus(long returnId, ReturnStatus target) {
@@ -111,21 +117,26 @@ public class ReturnService {
             throw new ConflictException("This return is " + request.getStatus().name().toLowerCase(Locale.ROOT)
                     + " and cannot become " + target.name().toLowerCase(Locale.ROOT));
         }
+        String invoiceNumber = null;
         if (target == ReturnStatus.REFUNDED) {
-            refund(request);
+            invoiceNumber = refund(request);
         } else {
             request.decide(target);
         }
         events.publishEvent(new ReturnStatusChangedEvent(returnId, target));
-        return ReturnSummary.from(request);
+        return ReturnSummary.from(request, invoiceNumber);
     }
 
-    private void refund(ReturnRequest request) {
+    /** @return the number of the return invoice */
+    private String refund(ReturnRequest request) {
         OrderItem item = orderItems.findById(request.getOrderItemId())
                 .orElseThrow(() -> new NotFoundException("Order line not found"));
         Order order = orders.findById(item.getOrderId())
                 .orElseThrow(() -> new NotFoundException("Order not found"));
         variants.increaseStock(item.getVariantId(), request.getQuantity());
+        String taxId = invoices.findByOrderId(order.getId()).map(Invoice::getCustomerTaxId).orElse(null);
+        Invoice invoice = invoices.save(Invoice.forReturn(order.getId(), request, taxId));
         request.refund(paymentGateway.refund(order.getPaymentRef(), request.getRefundAmount()));
+        return invoice.getInvoiceNumber();
     }
 }

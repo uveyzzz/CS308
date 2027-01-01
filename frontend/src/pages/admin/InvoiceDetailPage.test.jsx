@@ -125,4 +125,18 @@ describe('InvoiceDetailPage (SCRUM-68)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This invoice does not exist.')
     expect(screen.getByRole('link', { name: '← Back to invoices' })).toHaveAttribute('href', '/admin/sales/invoices')
   })
+
+  it('shows a return invoice as a refund (SCRUM-76)', async () => {
+    openAsManager('/admin/sales/invoices/9', {
+      'GET /api/admin/sales/invoices/9': [
+        200,
+        { ...INVOICE, invoiceId: 9, invoiceNumber: 'RET-2026-000003', totalAmount: 79.9, type: 'RETURN' },
+      ],
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Return invoice RET-2026-000003' })).toBeInTheDocument()
+    expect(screen.getByText(/Refunded to card ending 1111/)).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Total refund' })).toHaveTextContent('$79.90')
+    expect(screen.queryByText(/Paid with card/)).not.toBeInTheDocument()
+  })
 })

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -45,6 +46,7 @@ class ReturnServiceTest {
     private ReturnRequestRepository returns;
     private OrderRepository orders;
     private OrderItemRepository orderItems;
+    private InvoiceRepository invoices;
     private ProductVariantRepository variants;
     private PaymentGateway bank;
     private ApplicationEventPublisher events;
@@ -58,10 +60,11 @@ class ReturnServiceTest {
         returns = mock(ReturnRequestRepository.class);
         orders = mock(OrderRepository.class);
         orderItems = mock(OrderItemRepository.class);
+        invoices = mock(InvoiceRepository.class);
         variants = mock(ProductVariantRepository.class);
         bank = mock(PaymentGateway.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new ReturnService(returns, orders, orderItems, variants, bank, events);
+        service = new ReturnService(returns, orders, orderItems, invoices, variants, bank, events);
 
         order = new Order(USER, new BigDecimal("240.00"), "Tuzla, Istanbul", "Tuzla, Istanbul", "4242", "PAY-1");
         ReflectionTestUtils.setField(order, "id", ORDER);
@@ -76,6 +79,9 @@ class ReturnServiceTest {
         given(orderItems.findByOrderId(ORDER)).willReturn(List.of(item));
         given(orderItems.findById(ITEM)).willReturn(Optional.of(item));
         given(returns.save(any(ReturnRequest.class))).willAnswer(call -> call.getArgument(0));
+        given(invoices.findByOrderId(ORDER)).willReturn(Optional.of(
+                new Invoice(ORDER, "INV-2026-000005", new BigDecimal("240.00"), "12345678901")));
+        given(invoices.save(any(Invoice.class))).willAnswer(call -> call.getArgument(0));
         given(bank.refund(anyString(), any())).willReturn("MOCK-REFUND-1");
     }
 
@@ -202,6 +208,33 @@ class ReturnServiceTest {
         assertThat(result.refundedAt()).isNotNull();
         assertThat(request.getRefundRef()).isEqualTo("MOCK-REFUND-1");
         verify(events).publishEvent(new ReturnStatusChangedEvent(RETURN, ReturnStatus.REFUNDED));
+    }
+
+    /** SCRUM-76: a refund has its own invoice, like a sale. */
+    @Test
+    void refundCreatesAReturnInvoice() {
+        stored(2, ReturnStatus.APPROVED);
+
+        ReturnSummary result = service.changeStatus(RETURN, ReturnStatus.REFUNDED);
+
+        ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoices).save(saved.capture());
+        Invoice invoice = saved.getValue();
+        assertThat(invoice.getType()).isEqualTo(InvoiceType.RETURN);
+        assertThat(invoice.getOrderId()).isEqualTo(ORDER);
+        assertThat(invoice.getReturnRequestId()).isEqualTo(RETURN);
+        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("160.00");
+        // The tax ID of the sales invoice, not of today's profile.
+        assertThat(invoice.getCustomerTaxId()).isEqualTo("12345678901");
+        assertThat(result.invoiceNumber()).isEqualTo(invoice.getInvoiceNumber()).startsWith("RET-");
+    }
+
+    @Test
+    void approvingCreatesNoInvoice() {
+        stored(1, ReturnStatus.REQUESTED);
+
+        assertThat(service.changeStatus(RETURN, ReturnStatus.APPROVED).invoiceNumber()).isNull();
+        verify(invoices, never()).save(any());
     }
 
     @Test

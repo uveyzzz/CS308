@@ -118,19 +118,25 @@ class OrderHistoryServiceTest {
         Order delivered = order(2L, "300.00", OrderStatus.DELIVERED);
         Order processing = order(1L, "150.00", OrderStatus.PROCESSING);
         OrderItem socks = line(12L, 2L, "Socks", 3, "50.00");
+        ReturnRequest refunded = new ReturnRequest(socks, 1, null);
+        ReflectionTestUtils.setField(refunded, "id", 3L);
+        ReflectionTestUtils.setField(refunded, "status", ReturnStatus.REFUNDED);
         given(orders.findByUserId(eq(CUSTOMER), any(Pageable.class)))
                 .willReturn(new PageImpl<>(List.of(delivered, processing), PageRequest.of(0, 10), 2));
         given(orderItems.findByOrderIdInOrderByIdAsc(any()))
                 .willReturn(List.of(line(10L, 1L, "Basic Tee", 1, "150.00"), socks));
         given(returns.findByOrderItemIdInOrderByIdAsc(List.of(10L, 12L)))
-                .willReturn(List.of(new ReturnRequest(socks, 1, null)));
+                .willReturn(List.of(refunded));
+        given(invoices.findByReturnRequestIdIn(List.of(3L)))
+                .willReturn(List.of(Invoice.forReturn(2L, refunded, null)));
 
         PageResponse<OrderSummary> page = service.mine(CUSTOMER, 0, 10);
 
         OrderSummary.Line deliveredLine = page.content().get(0).items().get(0);
         assertThat(deliveredLine.orderItemId()).isEqualTo(12L);
         assertThat(deliveredLine.returnableQuantity()).isEqualTo(2);
-        assertThat(deliveredLine.returns()).extracting(ReturnSummary::status).containsExactly(ReturnStatus.REQUESTED);
+        assertThat(deliveredLine.returns()).extracting(ReturnSummary::status).containsExactly(ReturnStatus.REFUNDED);
+        assertThat(deliveredLine.returns().get(0).invoiceNumber()).startsWith("RET-").endsWith("-000003");
         assertThat(page.content().get(1).items().get(0).returnableQuantity()).isZero();
     }
 

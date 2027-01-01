@@ -13,7 +13,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A row of the invoices table (V6): at most one invoice per order (requirement 4). */
+/**
+ * A row of the invoices table (V6). An order has one sales invoice (requirement 4) and one return
+ * invoice for each refund (V16, SCRUM-76).
+ */
 @Entity
 @Table(name = "invoices")
 public class Invoice {
@@ -22,8 +25,12 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private Long orderId;
+
+    /** The refund this invoice is for (SCRUM-76), null on a sales invoice. */
+    @Column(unique = true, updatable = false)
+    private Long returnRequestId;
 
     @Column(nullable = false, unique = true, length = 30)
     private String invoiceNumber;
@@ -63,6 +70,18 @@ public class Invoice {
         this.issuedAt = Instant.now();
     }
 
+    /**
+     * The invoice of a refund: the refunded amount, with the tax ID of the original sales invoice.
+     *
+     * @param customerTaxId null if the sales invoice had none
+     */
+    public static Invoice forReturn(Long orderId, ReturnRequest request, String customerTaxId) {
+        Invoice invoice = new Invoice(orderId, null, request.getRefundAmount(), customerTaxId);
+        invoice.returnRequestId = request.getId();
+        invoice.invoiceNumber = InvoiceNumbers.ofReturn(request.getId(), invoice.issuedAt);
+        return invoice;
+    }
+
     public void markEmailed() {
         this.emailedAt = Instant.now();
     }
@@ -77,6 +96,14 @@ public class Invoice {
 
     public Long getOrderId() {
         return orderId;
+    }
+
+    public Long getReturnRequestId() {
+        return returnRequestId;
+    }
+
+    public InvoiceType getType() {
+        return InvoiceType.of(returnRequestId);
     }
 
     public String getInvoiceNumber() {

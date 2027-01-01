@@ -32,12 +32,12 @@ public class ProductManagerInvoiceController {
         this.invoiceService = invoiceService;
     }
 
-    /** GET /api/admin/products/invoices?from=2026-12-01&to=2026-12-31: the sales manager's list, unchanged. */
+    /** GET /api/admin/products/invoices?from=2026-12-01&to=2026-12-31: the sales manager's list, with the same type filter. */
     @GetMapping
     public PageResponse<SalesInvoiceRow> invoices(@RequestParam(required = false) String from,
-            @RequestParam(required = false) String to, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return salesInvoiceService.invoices(from, to, page, size);
+            @RequestParam(required = false) String to, @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return salesInvoiceService.invoices(from, to, type, page, size);
     }
 
     /**

@@ -257,6 +257,9 @@
 .pricing-table tr.is-selected td { background: color-mix(in srgb, var(--sun) 12%, var(--surface)); }
 .pricing-table strong { display: block; }
 
+/* Kind of invoice on the invoice list (SCRUM-76). */
+.invoices .filter-group { margin-bottom: 16px; }
+
 /* Returns tab of sales management (SCRUM-66). */
 .return-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .status--requested { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }

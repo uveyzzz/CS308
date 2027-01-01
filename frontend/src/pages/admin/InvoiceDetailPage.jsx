@@ -16,6 +16,7 @@ const ISSUED_AT = new Intl.DateTimeFormat('en-GB', {
 
 /**
  * One invoice for the sales manager (SCRUM-68, requirement 11), opened from the invoice list.
+ * A return invoice (SCRUM-76) has the same layout and says that the money went back.
  * The PDF is the same file the customer was emailed. Print uses the browser's print dialog,
  * which prints only the invoice (see the print rules in admin.css) and can also save it as a PDF.
  * area: 'sales' (default) or 'products' for the product manager (SCRUM-80), as in InvoiceListPage.
@@ -80,16 +81,19 @@ export default function InvoiceDetailPage({ area = 'sales' }) {
   }
 
   const { invoice } = state
+  const isReturn = invoice.type === 'RETURN'
   return (
     <div className="invoice-page">
       {back}
       <article className="invoice invoice-printable" aria-label={`Invoice ${invoice.invoiceNumber}`}>
         <header className="invoice-head">
           <div>
-            <h2>Invoice {invoice.invoiceNumber}</h2>
+            <h2>
+              {isReturn ? 'Return invoice' : 'Invoice'} {invoice.invoiceNumber}
+            </h2>
             <p className="invoice-meta">
-              Issued {ISSUED_AT.format(new Date(invoice.issuedAt))} · Order #{invoice.orderId} · Paid with card
-              ending {invoice.cardLast4}
+              Issued {ISSUED_AT.format(new Date(invoice.issuedAt))} · Order #{invoice.orderId} ·{' '}
+              {isReturn ? 'Refunded to card' : 'Paid with card'} ending {invoice.cardLast4}
             </p>
           </div>
           <div className="invoice-actions">
@@ -160,9 +164,9 @@ export default function InvoiceDetailPage({ area = 'sales' }) {
           <tfoot>
             <tr>
               <th scope="row" colSpan={3}>
-                Total paid
+                {isReturn ? 'Total refund' : 'Total paid'}
               </th>
-              <td aria-label="Total paid">{formatPrice(invoice.totalAmount)}</td>
+              <td aria-label={isReturn ? 'Total refund' : 'Total paid'}>{formatPrice(invoice.totalAmount)}</td>
             </tr>
           </tfoot>
         </table>

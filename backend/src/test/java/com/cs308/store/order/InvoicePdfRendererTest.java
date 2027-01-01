@@ -18,7 +18,7 @@ class InvoicePdfRendererTest {
             "Tuzla, Istanbul", "1111",
             List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"), new BigDecimal("159.80")),
                     new InvoiceResponse.Line("Hoodie", "L / Grey", 1, new BigDecimal("120.00"), new BigDecimal("120.00"))),
-            new BigDecimal("279.80"));
+            new BigDecimal("279.80"), InvoiceType.SALE);
 
     private final InvoicePdfRenderer renderer = new InvoicePdfRenderer();
 
@@ -71,11 +71,27 @@ class InvoicePdfRendererTest {
         InvoiceResponse withoutTaxId = new InvoiceResponse(INVOICE.invoiceId(), INVOICE.invoiceNumber(),
                 INVOICE.issuedAt(), INVOICE.orderId(), INVOICE.customerName(), INVOICE.customerEmail(), null,
                 INVOICE.billingAddress(), INVOICE.shippingAddress(), INVOICE.cardLast4(), INVOICE.lines(),
-                INVOICE.totalAmount());
+                INVOICE.totalAmount(), InvoiceType.SALE);
 
         String text = text(renderer.render(withoutTaxId));
 
         assertThat(text).doesNotContain("Tax ID").contains("Ali Veli");
+    }
+
+    /** SCRUM-76: the same layout, but it says that the money went back. */
+    @Test
+    void aReturnInvoiceSaysItIsARefund() throws Exception {
+        InvoiceResponse refund = new InvoiceResponse(9L, "RET-2026-000003", INVOICE.issuedAt(), 42L, "Ali Veli",
+                "ali@test.com", "12345678901", "Kadikoy, Istanbul", "Tuzla, Istanbul", "1111",
+                List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 1, new BigDecimal("79.90"),
+                        new BigDecimal("79.90"))),
+                new BigDecimal("79.90"), InvoiceType.RETURN);
+
+        String text = text(renderer.render(refund));
+
+        assertThat(text).contains("Return invoice RET-2026-000003", "Refunded to card ending in 1111",
+                "Total refund: 79.90 TL", "Tax ID: 12345678901").doesNotContain("Paid with");
+        assertThat(text(renderer.render(INVOICE))).contains("Paid with card").doesNotContain("Return invoice", "refund");
     }
 
     @Test

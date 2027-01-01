@@ -55,7 +55,7 @@ class InvoiceControllerTest {
     void ownerGetsTheInvoiceAsJson() throws Exception {
         given(invoiceService.getForCustomer(USER_ID, 42L)).willReturn(new InvoiceResponse(1L, "INV-2026-000042",
                 Instant.now(), 42L, "Ali Veli", "ali@test.com", null, "Tuzla", "Tuzla", "1111", List.of(),
-                new BigDecimal("279.80")));
+                new BigDecimal("279.80"), InvoiceType.SALE));
 
         mockMvc.perform(get("/api/orders/42/invoice").with(customer()))
                 .andExpect(status().isOk())

@@ -1,8 +1,8 @@
 package com.cs308.store.order;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -60,8 +60,8 @@ class ProductManagerInvoiceControllerTest {
     @Test
     void productManagerSeesTheInvoiceList() throws Exception {
         SalesInvoiceRow row = new SalesInvoiceRow(3L, "INV-2026-000042", Instant.parse("2026-12-05T09:30:00Z"), 42L,
-                "Ali Veli", "ali@test.com", new BigDecimal("279.80"), OrderStatus.IN_TRANSIT);
-        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", 0, 20))
+                "Ali Veli", "ali@test.com", new BigDecimal("279.80"), OrderStatus.IN_TRANSIT, InvoiceType.SALE);
+        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", null, 0, 20))
                 .willReturn(new PageResponse<>(List.of(row), 0, 20, 1, 1));
 
         mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31")
@@ -72,6 +72,21 @@ class ProductManagerInvoiceControllerTest {
                 .andExpect(jsonPath("$.content[0].totalAmount").value(279.80));
     }
 
+    /** SCRUM-76: the list has an All / Sales / Returns filter for the product manager too. */
+    @Test
+    void productManagerCanListOnlyReturnInvoices() throws Exception {
+        SalesInvoiceRow row = new SalesInvoiceRow(4L, "RET-2026-000003", Instant.parse("2026-12-06T09:30:00Z"), 42L,
+                "Ali Veli", "ali@test.com", new BigDecimal("79.90"), OrderStatus.DELIVERED, 3L);
+        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", "RETURN", 0, 20))
+                .willReturn(new PageResponse<>(List.of(row), 0, 20, 1, 1));
+
+        mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31").param("type", "RETURN")
+                .with(loggedIn(Role.PRODUCT_MANAGER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].invoiceNumber").value("RET-2026-000003"))
+                .andExpect(jsonPath("$.content[0].type").value("RETURN"));
+    }
+
     @Test
     void productManagerOpensOneInvoice() throws Exception {
         given(invoiceService.getForSalesManager(3L)).willReturn(new InvoiceResponse(3L, "INV-2026-000042",
@@ -79,7 +94,7 @@ class ProductManagerInvoiceControllerTest {
                 "Kadikoy, Istanbul", "Tuzla, Istanbul", "1111",
                 List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"),
                         new BigDecimal("159.80"))),
-                new BigDecimal("159.80")));
+                new BigDecimal("159.80"), InvoiceType.SALE));
 
         mockMvc.perform(get(LIST + "/3").with(loggedIn(Role.PRODUCT_MANAGER)))
                 .andExpect(status().isOk())
@@ -124,7 +139,7 @@ class ProductManagerInvoiceControllerTest {
             mockMvc.perform(get(LIST).with(loggedIn(role))).andExpect(status().isForbidden());
             mockMvc.perform(get(LIST + "/3/pdf").with(loggedIn(role))).andExpect(status().isForbidden());
         }
-        verify(salesInvoiceService, never()).invoices(anyString(), anyString(), anyInt(), anyInt());
+        verify(salesInvoiceService, never()).invoices(any(), any(), any(), anyInt(), anyInt());
         verify(invoiceService, never()).pdfForSalesManager(anyLong());
     }
 

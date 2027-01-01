@@ -1,8 +1,8 @@
 package com.cs308.store.order;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -60,8 +60,8 @@ class SalesInvoiceControllerTest {
     @Test
     void salesManagerSeesEveryColumnOfTheList() throws Exception {
         SalesInvoiceRow row = new SalesInvoiceRow(3L, "INV-2026-000042", Instant.parse("2026-12-05T09:30:00Z"), 42L,
-                "Ali Veli", "ali@test.com", new BigDecimal("279.80"), OrderStatus.IN_TRANSIT);
-        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", 0, 20))
+                "Ali Veli", "ali@test.com", new BigDecimal("279.80"), OrderStatus.IN_TRANSIT, InvoiceType.SALE);
+        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", null, 0, 20))
                 .willReturn(new PageResponse<>(List.of(row), 0, 20, 1, 1));
 
         mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31")
@@ -80,7 +80,7 @@ class SalesInvoiceControllerTest {
 
     @Test
     void aWrongRangeIsA400OnTheField() throws Exception {
-        given(salesInvoiceService.invoices("2026-12-10", "2026-12-01", 0, 20))
+        given(salesInvoiceService.invoices("2026-12-10", "2026-12-01", null, 0, 20))
                 .willThrow(new FieldValidationException("to", "The end date cannot be before the start date"));
 
         mockMvc.perform(get(LIST).param("from", "2026-12-10").param("to", "2026-12-01")
@@ -95,13 +95,28 @@ class SalesInvoiceControllerTest {
             mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31").with(loggedIn(role)))
                     .andExpect(status().isForbidden());
         }
-        verify(salesInvoiceService, never()).invoices(anyString(), anyString(), anyInt(), anyInt());
+        verify(salesInvoiceService, never()).invoices(any(), any(), any(), anyInt(), anyInt());
     }
 
     @Test
     void guestGets401() throws Exception {
         mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** SCRUM-76: the list can show only sales or only return invoices. */
+    @Test
+    void theTypeFilterIsPassedOnAndEachRowSaysItsType() throws Exception {
+        SalesInvoiceRow row = new SalesInvoiceRow(9L, "RET-2026-000003", Instant.parse("2026-12-26T09:30:00Z"), 42L,
+                "Ali Veli", "ali@test.com", new BigDecimal("79.90"), OrderStatus.DELIVERED, InvoiceType.RETURN);
+        given(salesInvoiceService.invoices("2026-12-01", "2026-12-31", "RETURN", 0, 20))
+                .willReturn(new PageResponse<>(List.of(row), 0, 20, 1, 1));
+
+        mockMvc.perform(get(LIST).param("from", "2026-12-01").param("to", "2026-12-31").param("type", "RETURN")
+                .with(loggedIn(Role.SALES_MANAGER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].invoiceNumber").value("RET-2026-000003"))
+                .andExpect(jsonPath("$.content[0].type").value("RETURN"));
     }
 
     // SCRUM-68: one invoice and its PDF.
@@ -113,7 +128,7 @@ class SalesInvoiceControllerTest {
                 "Kadikoy, Istanbul", "Tuzla, Istanbul", "1111",
                 List.of(new InvoiceResponse.Line("Basic Tee", "M / Black", 2, new BigDecimal("79.90"),
                         new BigDecimal("159.80"))),
-                new BigDecimal("159.80")));
+                new BigDecimal("159.80"), InvoiceType.SALE));
 
         mockMvc.perform(get(LIST + "/3").with(loggedIn(Role.SALES_MANAGER)))
                 .andExpect(status().isOk())

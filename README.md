@@ -150,6 +150,10 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
   `PATCH /api/admin/sales/returns/{id}` with `{ "status" }` moves one: `REQUESTED` to `APPROVED` or `REJECTED`, then
   `APPROVED` to `REFUNDED` when the product is back in the store. The refund gives the stock back and calls the mock bank
   in one transaction. The customer gets an email after each step.
+- A refund creates a return invoice (`RET-2026-000003`) in the `invoices` table, with `return_request_id` set. It has the
+  same PDF, email, print and detail page as a sales invoice. `GET /api/admin/sales/invoices` lists both kinds, or one
+  with `type=SALE` or `type=RETURN`. The amount is positive on both kinds, so a report must subtract the returns.
+  The customer downloads it from `GET /api/orders/{id}/returns/{returnId}/invoice/pdf`.
 
 ## Test cards (mock bank)
 

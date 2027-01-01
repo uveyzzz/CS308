@@ -209,6 +209,9 @@
 }
 
 .order-return-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin: 0;
   color: var(--cobalt);
   font-size: 0.875rem;

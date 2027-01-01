@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,6 +51,9 @@ class ReturnControllersTest {
     @MockitoBean
     private ReturnService returnService;
 
+    @MockitoBean
+    private InvoiceService invoiceService;
+
     private static RequestPostProcessor loggedIn(Role role) {
         return authentication(new UsernamePasswordAuthenticationToken(USER_ID, null,
                 List.of(new SimpleGrantedAuthority(role.authority()))));
@@ -57,7 +61,7 @@ class ReturnControllersTest {
 
     private static ReturnSummary summary(ReturnStatus status) {
         return new ReturnSummary(3L, 9L, 1, status, new BigDecimal("80.00"), Instant.parse("2026-12-26T09:00:00Z"),
-                null);
+                null, null);
     }
 
     @Test
@@ -87,6 +91,20 @@ class ReturnControllersTest {
         mockMvc.perform(post(ASK).with(loggedIn(Role.SALES_MANAGER)).contentType(MediaType.APPLICATION_JSON)
                 .content(BODY)).andExpect(status().isForbidden());
         verify(returnService, never()).request(anyLong(), anyLong(), any());
+    }
+
+    /** SCRUM-76. */
+    @Test
+    void customerDownloadsTheReturnInvoice() throws Exception {
+        given(invoiceService.returnPdfForCustomer(USER_ID, 5L, 3L))
+                .willReturn(new InvoiceService.InvoicePdf("RET-2026-000003.pdf", new byte[] { 37, 80 }));
+
+        mockMvc.perform(get(ASK + "/3/invoice/pdf").with(loggedIn(Role.CUSTOMER)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(new byte[] { 37, 80 }));
+        mockMvc.perform(get(ASK + "/3/invoice/pdf").with(loggedIn(Role.SALES_MANAGER)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

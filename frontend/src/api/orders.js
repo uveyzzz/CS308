@@ -1,10 +1,11 @@
+import { saveBlob } from '../utils/download'
 import { apiFetch, apiFetchFile } from './client'
 
 // The logged-in customer's order history (SCRUM-39). An order looks like
 // { id, status, totalAmount, createdAt, deliveredAt, shippingAddress, invoiceNumber,
 //   items: [{ orderItemId, variantId, productName, variantLabel, quantity, unitPrice, lineTotal,
 //             returnableQuantity, returns: [{ id, orderItemId, quantity, status, refundAmount,
-//             requestedAt, refundedAt }] }] }
+//             requestedAt, refundedAt, invoiceNumber }] }] }
 // The backend takes the customer from the token, so there is no user id here.
 
 export const ORDER_PAGE_SIZE = 10
@@ -68,4 +69,10 @@ export async function downloadInvoicePdf(orderId, invoiceNumber) {
   link.remove()
   // Give the browser a moment to start the download before the address is released.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Downloads the invoice of a refund as RET-....pdf (SCRUM-76). 404 until the return is refunded. */
+export async function downloadReturnInvoicePdf(orderId, returnId, invoiceNumber) {
+  const pdf = await apiFetchFile(`/api/orders/${orderId}/returns/${returnId}/invoice/pdf`)
+  saveBlob(pdf, `${invoiceNumber}.pdf`)
 }
