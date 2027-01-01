@@ -5,6 +5,7 @@ import { useAuth } from '../auth/authContext'
 import CartLink from './CartLink'
 import CartToast from './CartToast'
 import CategoryMenu from './CategoryMenu'
+import ChatWidget from './chat/ChatWidget'
 import SearchBar from './SearchBar'
 
 export default function Layout() {
@@ -97,6 +98,7 @@ export default function Layout() {
       <footer className="app-footer">CS308 Online Store Project</footer>
 
       <CartToast />
+      <ChatWidget />
     </div>
   )
 }

@@ -1,0 +1,190 @@
+/* The customer's chat button and window on every page (SCRUM-73). Uses the tokens from index.css.
+   The messages and the box for writing one are in chat-messages.css. */
+
+.chat-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+  box-shadow: var(--shadow-raised);
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+
+.chat-launcher:hover {
+  background: var(--red);
+}
+
+.chat-launcher:focus-visible {
+  border-radius: 999px;
+}
+
+.chat-launcher-icon {
+  --icon-chat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H10l-5 4v-4H4z'/%3E%3C/svg%3E");
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--icon-chat) center / contain no-repeat;
+  mask: var(--icon-chat) center / contain no-repeat;
+}
+
+.chat-launcher-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.chat-window {
+  position: fixed;
+  right: 24px;
+  bottom: 88px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  height: min(600px, calc(100vh - 112px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* display: flex above would otherwise win over the hidden attribute. */
+.chat-window[hidden] {
+  display: none;
+}
+
+.chat-window-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 12px 14px 20px;
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.chat-window-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.chat-window-close {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-window-close:hover {
+  background: var(--night);
+}
+
+.chat-window-close:focus-visible {
+  outline-color: var(--surface);
+}
+
+.chat-status {
+  margin: 0;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--field);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chat-status--active {
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+}
+
+.chat-status--lost {
+  background: var(--red-soft);
+}
+
+.chat-window-note {
+  padding: 20px;
+}
+
+.chat-window-foot {
+  display: grid;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-start {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.chat-start > p {
+  margin: 0;
+}
+
+/* The cart and review notifications use the same corner: they move out of the chat's way. */
+.app:has(.chat-launcher) :is(.cart-toast, .review-toast) {
+  bottom: 88px;
+}
+
+.app:has(.chat-window:not([hidden])) :is(.cart-toast, .review-toast) {
+  right: 420px;
+  bottom: 24px;
+}
+
+/* On phones the window covers the whole screen. dvh: the height without the browser's own bars. */
+@media (max-width: 640px) {
+  .chat-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .chat-window {
+    inset: 0;
+    z-index: 1100;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app:has(.chat-launcher) :is(.cart-toast, .review-toast) {
+    right: 16px;
+    bottom: 80px;
+  }
+
+  /* 16px stops iPhones from zooming in when a field is tapped. */
+  .chat-window :is(input, textarea) {
+    font-size: 16px;
+  }
+}
+
+@media print {
+  .chat-launcher,
+  .chat-window {
+    display: none;
+  }
+}
