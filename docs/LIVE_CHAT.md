@@ -116,7 +116,13 @@ In the frontend, `useChatSocket` (`src/chat/useChatSocket.js`) does this, with r
 agents, customers and guests. `MessageList` and `MessageComposer` (`src/components/chat`) show the
 messages and send new ones.
 
-What it does, with `@stomp/stompjs`:
+`ChatWidget` (`src/components/chat`, SCRUM-73) is the customer's side: the button and the window on
+every page, shown by `Layout` to guests and customers but not to staff. A guest's chat is kept in
+`localStorage` under `chat` as `{ id, token }`; a customer's chat is found with
+`GET /api/chat/conversations/current`. The socket is opened only while there is an open chat, and it
+stays connected while the window is closed, to count new messages on the button.
+
+What `useChatSocket` does, with `@stomp/stompjs`:
 
 ```js
 import { Client } from '@stomp/stompjs'

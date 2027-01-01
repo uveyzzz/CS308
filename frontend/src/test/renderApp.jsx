@@ -27,6 +27,8 @@ export function mockApi(routes = {}) {
     'GET /api/cart': [200, []],
     // So is the wishlist.
     'GET /api/wishlist': [200, []],
+    // The chat button looks for the customer's open chat; there is none.
+    'GET /api/chat/conversations/current': [204],
     ...routes,
   }
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, { method }) => {
