@@ -19,6 +19,15 @@ public interface WishlistItemRepository extends JpaRepository<WishlistItem, Wish
             """)
     List<Product> findProducts(@Param("userId") Long userId);
 
+    /** Everyone who saved the product, for the discount email (SCRUM-69). */
+    @Query("""
+            SELECT new com.cs308.store.wishlist.WishlistCustomer(u.fullName, u.email)
+            FROM WishlistItem w JOIN User u ON u.id = w.userId
+            WHERE w.productId = :productId
+            ORDER BY u.id
+            """)
+    List<WishlistCustomer> findCustomers(@Param("productId") Long productId);
+
     /**
      * Saves a product unless it is already saved. One statement, so two requests at the same
      * moment (a double click, two open tabs) cannot fail on the primary key.

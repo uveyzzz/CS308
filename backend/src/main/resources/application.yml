@@ -46,6 +46,8 @@ server:
   port: 8080
 
 app:
+  # Where customers open the store; links in emails start with it. No slash at the end.
+  store-url: ${STORE_URL:http://localhost:5173}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   jwt:
@@ -59,5 +61,5 @@ app:
     # losing it makes every stored tax ID unreadable.
     tax-id-key: ${TAX_ID_KEY}
   mail:
-    # Sender address of invoice emails.
+    # Sender address of all emails.
     from: ${MAIL_FROM:CS308 Store <no-reply@store.test>}

@@ -37,7 +37,7 @@ npm run dev                  # tests: npm test
 ```
 
 Open http://localhost:5173. The home page shows "Backend is up" when everything is connected.
-Emails the backend sends (invoices) land in Mailpit at http://localhost:8025, never in a real mailbox.
+Emails the backend sends (invoices, returns, wishlist discounts) land in Mailpit at http://localhost:8025, never in a real mailbox.
 
 `backend/.env` is gitignored. Never commit it.
 
@@ -120,6 +120,8 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
   max 48 per page); `GET /api/products/{slug}` returns one product with its details and variants.
 - Wishlist (customers only): `GET /api/wishlist` returns the saved products as product cards, last added first;
   `PUT /api/wishlist/{productId}` saves one and `DELETE /api/wishlist/{productId}` removes it (both 204, both safe to repeat).
+  When the sales manager gives a product a new or bigger discount, every customer who saved it gets an email
+  (`wishlist/WishlistDiscountMailListener`), after the discount is saved and in the background, like the invoice email.
 - Frontend code calls the backend through `frontend/src/api/client.js` (`apiFetch`), never `fetch` directly.
   For a file such as an invoice PDF use `apiFetchFile`, which sends the token the same way and returns a Blob.
 
