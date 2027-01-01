@@ -77,7 +77,11 @@ The schema is managed by Flyway; Hibernate only validates it (`ddl-auto: validat
 - It also needs `TAX_ID_KEY`: 32 random bytes in Base64 (`openssl rand -base64 32`). Customers' tax IDs are stored
   encrypted with it (AES-256-GCM, `common/TaxIdConverter`); the database only ever holds the encrypted value.
   Everyone who connects to the shared Supabase database must use the same key, so ask a teammate for it.
-  A lost key makes every stored tax ID unreadable. Never commit it, and never log a tax ID.
+  A lost key makes every stored tax ID and address unreadable. Never commit it, and never log a tax ID.
+- The addresses of orders and users are encrypted with the same key (`common/AddressConverter`, SCRUM-83) and start with
+  `enc:` in the database. `V17__EncryptAddresses` encrypted the older rows. It is a Java migration, next to the
+  converter, because SQL does not know the key. Read addresses through the entities: the `delivery_list` view shows
+  them encrypted. Amounts stay readable, because the sales report adds them up in the database.
 - The profile (`PATCH /api/me`, requirement 14) changes only the fields it is sent; a left-out field keeps its value.
   - `fullName`, `homeAddress`, `billingAddress` (the checkout default; each order keeps its own copy).
   - `taxId`: 10 or 11 digits.

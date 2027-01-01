@@ -56,9 +56,9 @@ app:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
   crypto:
-    # Encrypts customers' tax IDs (TaxIdConverter). No default, like the JWT secret: 32 random
+    # Encrypts customers' tax IDs and addresses (TaxIdConverter, AddressConverter). No default, like the JWT secret: 32 random
     # bytes in Base64 in backend/.env. Everyone on the shared database needs the same key, and
-    # losing it makes every stored tax ID unreadable.
+    # losing it makes every one of them unreadable.
     tax-id-key: ${TAX_ID_KEY}
   mail:
     # Sender address of all emails.

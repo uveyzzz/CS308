@@ -26,6 +26,7 @@ import jakarta.persistence.Converter;
  * The column holds Base64(IV + ciphertext + tag). The key comes from TAX_ID_KEY in backend/.env.
  *
  * Use it on a field with @Convert(converter = TaxIdConverter.class). Never log a tax ID.
+ * AddressConverter uses it too, for the addresses.
  */
 @Component
 @Converter
@@ -68,7 +69,7 @@ public class TaxIdConverter implements AttributeConverter<String, String> {
             return Base64.getEncoder().encodeToString(stored);
         } catch (GeneralSecurityException e) {
             // The value itself is never put in the message.
-            throw new IllegalStateException("Could not encrypt a tax ID", e);
+            throw new IllegalStateException("Could not encrypt a value", e);
         }
     }
 
@@ -80,14 +81,14 @@ public class TaxIdConverter implements AttributeConverter<String, String> {
         try {
             byte[] bytes = Base64.getDecoder().decode(stored);
             if (bytes.length <= IV_BYTES) {
-                throw new IllegalStateException("Could not decrypt a tax ID: the stored value is too short");
+                throw new IllegalStateException("Could not decrypt a value: it is too short");
             }
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES));
             byte[] plain = cipher.doFinal(bytes, IV_BYTES, bytes.length - IV_BYTES);
             return new String(plain, StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-            throw new IllegalStateException("Could not decrypt a tax ID: wrong TAX_ID_KEY or changed data", e);
+            throw new IllegalStateException("Could not decrypt a value: wrong TAX_ID_KEY or changed data", e);
         }
     }
 }
