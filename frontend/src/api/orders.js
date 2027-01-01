@@ -37,7 +37,7 @@ export function fetchMyOrders({ page = 0, size = ORDER_PAGE_SIZE } = {}) {
 }
 
 /**
- * Cancels the customer's own order (SCRUM-61). Answers { id, status, deliveredAt }.
+ * Cancels the customer's own order and refunds the card (SCRUM-61, SCRUM-79). Answers { id, status, deliveredAt }.
  * Errors: 404 not the customer's order, 409 no longer processing (the message says why).
  */
 export function cancelOrder(orderId) {

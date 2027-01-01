@@ -241,7 +241,7 @@ describe('OrderHistoryPage', () => {
       renderApp('/account/orders')
 
       await user.click(await screen.findByRole('button', { name: 'Cancel order' }))
-      expect(screen.getByText('Cancel this order? This cannot be undone.')).toBeInTheDocument()
+      expect(screen.getByText('Cancel this order? The money goes back to your card. This cannot be undone.')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Keep order' })).toHaveFocus()
       await user.click(screen.getByRole('button', { name: 'Keep order' }))
 
@@ -258,7 +258,7 @@ describe('OrderHistoryPage', () => {
       await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
 
       expect(await screen.findByText('Cancelled')).toHaveClass('order-status--cancelled')
-      expect(within(orderCard(12)).getByRole('status')).toHaveTextContent('Your order was cancelled.')
+      expect(within(orderCard(12)).getByRole('status')).toHaveTextContent('Your order was cancelled and the money goes back to your card.')
       expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
       expect(cancelRequests(fetchSpy)).toHaveLength(1)
     })
