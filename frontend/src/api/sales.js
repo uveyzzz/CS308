@@ -81,3 +81,13 @@ export function fetchReturns({ open, page = 0, size = 20 } = {}) {
 export function changeReturnStatus(returnId, status) {
   return apiFetch(`/api/admin/sales/returns/${returnId}`, { method: 'PATCH', body: { status } })
 }
+
+/**
+ * Revenue and profit/loss between two days, both included (SCRUM-67). Returns
+ * { from, to, totals: { revenue, refunds, cost, profit, orders }, days: [{ date, revenue, refunds, cost, profit, orders }] }
+ * with one entry for every day of the range. Errors: 400 with fieldErrors.from / fieldErrors.to.
+ */
+export function fetchSalesReport({ from, to }) {
+  const query = new URLSearchParams({ from, to })
+  return apiFetch(`/api/admin/sales/report?${query}`)
+}

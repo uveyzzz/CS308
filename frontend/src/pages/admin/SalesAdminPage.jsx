@@ -7,6 +7,7 @@ import './admin.css'
  *   /admin/sales/invoices/3   one invoice, its PDF and printing (SCRUM-68)
  *   /admin/sales/prices       prices and discounts (SCRUM-62)
  *   /admin/sales/returns      return requests and refunds (SCRUM-66)
+ *   /admin/sales/report       revenue and profit/loss with a chart (SCRUM-67)
  */
 export default function SalesAdminPage() {
   return (
@@ -16,6 +17,7 @@ export default function SalesAdminPage() {
         <NavLink to="invoices">Invoices</NavLink>
         <NavLink to="prices">Prices</NavLink>
         <NavLink to="returns">Returns</NavLink>
+        <NavLink to="report">Revenue</NavLink>
       </nav>
       <Outlet />
     </section>

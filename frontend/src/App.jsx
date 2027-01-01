@@ -12,6 +12,7 @@ import InvoiceListPage from './pages/admin/InvoiceListPage'
 import PricingPage from './pages/admin/PricingPage'
 import ProductAdminPage from './pages/admin/ProductAdminPage'
 import ReturnsPage from './pages/admin/ReturnsPage'
+import ReportPage from './pages/admin/ReportPage'
 import ReviewModerationPage from './pages/admin/ReviewModerationPage'
 import SalesAdminPage from './pages/admin/SalesAdminPage'
 import SupportPage from './pages/admin/SupportPage'
@@ -76,6 +77,7 @@ export default function App() {
                     <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
                     <Route path="prices" element={<PricingPage />} />
                     <Route path="returns" element={<ReturnsPage />} />
+                    <Route path="report" element={<ReportPage />} />
                   </Route>
                 ) : (
                   // The support agent's live chats (SCRUM-74).
