@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { startTransition, useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ADMIN_AREAS } from '../auth/adminAreas'
 import { useAuth } from '../auth/authContext'
 import CartLink from './CartLink'
@@ -9,6 +9,7 @@ import SearchBar from './SearchBar'
 
 export default function Layout() {
   const { user, loading, logout } = useAuth()
+  const navigate = useNavigate()
   const adminArea = ADMIN_AREAS.find(({ role }) => role === user?.role)
   // On narrow screens the links fold behind a Menu button (SCRUM-28). On wider screens
   // CSS always shows them and hides the button.
@@ -17,6 +18,18 @@ export default function Layout() {
   // Following any link in the menu closes it.
   function closeMenuOnLink(event) {
     if (event.target.closest('a')) setMenuOpen(false)
+  }
+
+  // Logging out always ends on the home page, so the next user does not start on the page of the
+  // previous one (SCRUM-77). Both changes belong to one transition and show together: otherwise a
+  // protected page would see "no user" first and send the browser to the login page, with a note
+  // to come back. replace: the page of the previous user is not one "Back" away.
+  function handleLogout() {
+    setMenuOpen(false)
+    startTransition(() => {
+      logout()
+      navigate('/', { replace: true })
+    })
   }
 
   return (
@@ -53,7 +66,7 @@ export default function Layout() {
                     <NavLink to="/account/profile" className="account-link">
                       My profile
                     </NavLink>
-                    <button type="button" className="link-button" onClick={logout}>
+                    <button type="button" className="link-button" onClick={handleLogout}>
                       Log out
                     </button>
                   </>

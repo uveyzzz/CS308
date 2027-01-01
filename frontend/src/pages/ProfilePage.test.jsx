@@ -115,10 +115,13 @@ describe('ProfilePage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('status')
 
+    // Logging out goes to the home page (SCRUM-77), so the profile is opened again after the login.
     await user.click(screen.getByRole('button', { name: 'Log out' }))
+    await user.click(await screen.findByRole('link', { name: 'Log in' }))
     await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
     await user.type(screen.getByLabelText('Password'), 'long-enough')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(await screen.findByRole('link', { name: 'My profile' }))
 
     expect(await screen.findByLabelText('Full name')).toHaveValue('Ada King')
     expect(screen.getByLabelText('Home address')).toHaveValue('Ankara')
