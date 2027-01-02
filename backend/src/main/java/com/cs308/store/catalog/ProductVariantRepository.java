@@ -2,6 +2,7 @@ package com.cs308.store.catalog;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -68,6 +69,36 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             WHERE id = :id
             """, nativeQuery = true)
     int increaseStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+    /**
+     * Sets a variant's stock for the product manager (SCRUM-70), only if it is still the value the
+     * manager saw. If an order took items out in the meantime, 0 rows are updated and nothing is
+     * overwritten: the manager sees the new value and decides again. Like decreaseStock, the check
+     * and the change are one statement, so no other transaction can slip in between them.
+     *
+     * @return 1 if the stock was set, 0 if it had changed or the variant does not exist
+     */
+    @Modifying
+    @Query(value = """
+            UPDATE product_variants
+            SET stock_quantity = :stock
+            WHERE id = :id AND stock_quantity = :expected
+            """, nativeQuery = true)
+    int setStockIfUnchanged(@Param("id") Long id, @Param("expected") int expected, @Param("stock") int stock);
+
+    /** The stock as it is in the database now (SCRUM-70), to tell the manager what changed. */
+    @Query("SELECT v.stockQuantity FROM ProductVariant v WHERE v.id = :id")
+    Optional<Integer> findStockQuantity(@Param("id") Long id);
+
+    /** Every variant with its product's name for the stock page (SCRUM-70): active products first. */
+    @Query("""
+            SELECT new com.cs308.store.catalog.StockRow(p.id, p.name, p.active, v.id, v.size, v.color, v.sku,
+                   v.stockQuantity)
+            FROM ProductVariant v, Product p
+            WHERE p.id = v.productId
+            ORDER BY p.active DESC, p.name, v.id
+            """)
+    List<StockRow> findStockRows();
 
     /** Takes a cancelled order's items off the product's sales count again, never below 0 (SCRUM-61). */
     @Modifying

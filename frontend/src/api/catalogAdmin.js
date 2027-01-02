@@ -48,3 +48,20 @@ export function withPaths(categories) {
     .map((c) => ({ ...c, path: pathOf(c) }))
     .sort((a, b) => a.path.localeCompare(b.path))
 }
+
+/**
+ * Every size and colour with its stock (SCRUM-70):
+ * { productId, productName, productActive, variantId, size, color, sku, stock }
+ */
+export function fetchStock() {
+  return apiFetch(`${BASE}/stock`)
+}
+
+/**
+ * Sets a variant's stock. expectedStock is the value shown on the page: if an order changed the stock
+ * in the meantime, the backend answers 409 with the current value instead of overwriting the order.
+ * Answers { variantId, stock }.
+ */
+export function setVariantStock(variantId, stock, expectedStock) {
+  return apiFetch(`${BASE}/variants/${variantId}/stock`, { method: 'PATCH', body: { stock, expectedStock } })
+}
