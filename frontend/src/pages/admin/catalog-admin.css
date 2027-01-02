@@ -81,3 +81,68 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Stock tab (SCRUM-70). */
+.stock-summary {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.stock-search input,
+.stock-edit input {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  font: inherit;
+}
+
+.stock-search input {
+  width: min(300px, 100%);
+  min-width: 220px;
+}
+
+.stock-only-low {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stock-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stock-edit input {
+  width: 90px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table td {
+  vertical-align: middle;
+}
+
+.stock-table tr.stock-low td {
+  background: color-mix(in srgb, var(--sun) 14%, var(--surface));
+}
+
+.stock-table tr.stock-out td {
+  background: color-mix(in srgb, var(--sale) 10%, var(--surface));
+}
+
+.stock-level {
+  margin-left: 8px;
+}
+
+.stock-level--low {
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  color: var(--warn);
+}
+
+.stock-level--out {
+  background: color-mix(in srgb, var(--sale) 14%, var(--surface));
+  color: var(--sale);
+}

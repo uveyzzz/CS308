@@ -107,6 +107,11 @@ data. Reset your local database afterwards if you want the demo stock back.
 - **Giving stock back.** `increaseStock` adds to the current value in the database
   (`stock_quantity = stock_quantity + :q`), so a cancel and a new order at the same moment cannot
   overwrite each other.
+- **The product manager setting the stock (SCRUM-70).** `setStockIfUnchanged` is also one statement:
+  `UPDATE product_variants SET stock_quantity = :new WHERE id = :id AND stock_quantity = :expected`, where
+  `:expected` is the value the manager saw on the stock page. If an order or a cancel changed the stock in
+  the meantime, 0 rows are updated and the manager gets 409 with the current value, instead of the
+  manager's old number silently undoing that order.
 
 ### Results
 
